@@ -190,7 +190,7 @@ export function PlannerClient({ authorName, books, saved }: { authorName: string
               <input id="planner-objective" className="input" value={objective} onChange={(e) => setObjective(e.target.value)} maxLength={200} list="objectives" />
               <datalist id="objectives">{OBJECTIVES.map((o) => <option key={o} value={o} />)}</datalist>
             </div>
-            <div className="grid grid-3" style={{ gap: 12 }}>
+            <div className="grid grid-2" style={{ gap: 12 }}>
               <div className="field">
                 <label className="label" htmlFor="planner-days">Days</label>
                 <input id="planner-days" className="input" type="number" min={7} max={30} value={duration} onChange={(e) => setDuration(Number(e.target.value))} />
@@ -199,11 +199,8 @@ export function PlannerClient({ authorName, books, saved }: { authorName: string
                 <label className="label" htmlFor="planner-start">Starts</label>
                 <input id="planner-start" className="input" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
               </div>
-              <div className="field" style={{ justifyContent: "end" }}>
-                <label className="label">&nbsp;</label>
-                <button className="btn" onClick={() => generate(false)}><Icon name="sparkles" size={15} /> Generate campaign</button>
-              </div>
             </div>
+            <button className="btn" style={{ alignSelf: "flex-start", marginTop: 2 }} onClick={() => generate(false)}><Icon name="sparkles" size={15} /> Generate campaign</button>
             {books.length === 0 && (
               <p className="hint">No book on your shelf yet. Type a title and plan the launch before you publish.</p>
             )}

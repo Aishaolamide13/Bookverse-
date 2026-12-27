@@ -39,8 +39,12 @@ export function RailNav({
     { href: "/dashboard/notifications", label: "Notifications", icon: "bell", count: unread },
   ];
 
-  const isActive = (link: NavLink) =>
-    link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(link.href + "/");
+  const isActive = (link: NavLink) => {
+    if (link.href === "/dashboard/studio") {
+      return pathname === link.href || (pathname.startsWith(link.href + "/") && !pathname.startsWith(link.href + "/planner"));
+    }
+    return link.exact ? pathname === link.href : pathname === link.href || pathname.startsWith(link.href + "/");
+  };
 
   async function logout() {
     if (busy) return;
