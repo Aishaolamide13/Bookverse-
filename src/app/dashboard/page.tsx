@@ -191,7 +191,7 @@ export default async function DashboardPage() {
             <div className="row" style={{ gap: 12, marginBottom: 10 }}>
               <Mascot size={58} mood="happy" />
               <div>
-                <div className="eyebrow">Momo says</div>
+                <div className="eyebrow">Mimo says</div>
                 <div className="serif" style={{ fontSize: 19 }}>One small next step.</div>
               </div>
             </div>
@@ -201,7 +201,7 @@ export default async function DashboardPage() {
                 : "Add three books to your reading list. A shelf is a plan for the evenings ahead."}
             </p>
             <Link href={isAuthor ? "/dashboard/chat" : "/discover"} className="btn btn-sm btn-block" style={{ marginTop: 12 }}>
-              {isAuthor ? "Ask Momo for a hook" : "Find your next book"}
+              {isAuthor ? "Ask Mimo for a hook" : "Find your next book"}
             </Link>
           </div>
 
@@ -262,11 +262,11 @@ export default async function DashboardPage() {
         <div style={{ marginTop: 18 }}>
           <EmptyState
             title="A quiet first day is normal."
-            body="Browse the shelf or open Momo to shape an idea. Both take less than five minutes."
+            body="Browse the shelf or open Mimo to shape an idea. Both take less than five minutes."
             action={
               <div className="row" style={{ justifyContent: "center", gap: 8 }}>
                 <Link href="/discover" className="btn">Browse books</Link>
-                <Link href="/dashboard/chat" className="btn btn-ghost">Open Momo</Link>
+                <Link href="/dashboard/chat" className="btn btn-ghost">Open Mimo</Link>
               </div>
             }
           />

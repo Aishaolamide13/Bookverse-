@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { BookForm, type BookForForm } from "@/components/BookForm";
 import { Icon } from "@/components/Icon";
+import { blobConfigured } from "@/lib/blob";
 import { BookActions } from "../BookActions";
 
 export const metadata = { title: "Edit book" };
@@ -42,7 +43,11 @@ export default async function EditBookPage({ params }: { params: Promise<{ id: s
           <BookActions id={book.id} status={book.status} hasManuscript={Boolean(book.manuscript_file_id)} />
         </div>
       </div>
-      <BookForm book={{ ...book, samples: (book.samples as unknown as { title: string; content: string }[]) ?? [] }} />
+      <BookForm
+        book={{ ...book, samples: (book.samples as unknown as { title: string; content: string }[]) ?? [] }}
+        ownerId={user.id}
+        blobUploads={blobConfigured()}
+      />
     </>
   );
 }

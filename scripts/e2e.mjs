@@ -74,6 +74,13 @@ async function main() {
   check("register creates an account and a session", register.status === 201, `status ${register.status}`);
   const dash = await call(reader, "/dashboard");
   check("signed-in reader sees the dashboard", dash.status === 200);
+  const profile = await call(reader, "/api/profile");
+  const profileBody = await jsonBody(profile);
+  const profileRaw = JSON.stringify(profileBody);
+  check(
+    "profile never returns the password hash",
+    profile.status === 200 && profileBody.user?.email === readerEmail && !("password_hash" in profileBody.user) && !/password_hash|scrypt:/i.test(profileRaw),
+  );
   const badLogin = await call(reader, "/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -85,7 +92,7 @@ async function main() {
   const authorLogin = await call(author, "/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "author@bookverse.ng", password: "BookVerse2026!" }),
+    body: JSON.stringify({ email: "author@bookverse.app", password: "BookVerse2026!" }),
   });
   check("seeded author can sign in", authorLogin.status === 200, `status ${authorLogin.status}`);
 
@@ -146,6 +153,36 @@ async function main() {
   const checkoutPage = await call(reader, `/checkout/${orderBody.orderId}`);
   const checkoutHtml = await checkoutPage.text();
   check("checkout page does not expose an internal reference", !/bv_[a-z0-9]{6,}/i.test(checkoutHtml) && checkoutPage.status === 200);
+  // Currency follows the country header the host sends (Vercel: x-vercel-ip-country).
+  const orderIn = async (country) => {
+    const res = await call(reader, "/api/orders", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-vercel-ip-country": country },
+      body: JSON.stringify({ bookId }),
+    });
+    return { status: res.status, body: await jsonBody(res) };
+  };
+  const ng = await orderIn("NG");
+  check("Nigerian reader is charged in Naira", ng.body.currency === "NGN" && ng.body.chargeAmountKobo === 120000, JSON.stringify(ng.body));
+  const us = await orderIn("US");
+  check(
+    "reader outside Africa is charged in USD, not Naira",
+    us.status === 201 && us.body.currency === "USD" && us.body.chargeAmountKobo > 0 && us.body.chargeAmountKobo !== 120000,
+    JSON.stringify(us.body),
+  );
+  const gh = await orderIn("GH");
+  check("Ghanaian reader is charged in GHS", gh.body.currency === "GHS" && gh.body.chargeAmountKobo > 0, JSON.stringify(gh.body));
+  const usCheckout = await call(reader, `/checkout/${us.body.orderId}`);
+  const usCheckoutHtml = await usCheckout.text();
+  check(
+    "USD checkout shows the USD total and card only",
+    usCheckoutHtml.includes("USD") && !usCheckoutHtml.includes(">OPay<"),
+  );
+  const ngCheckoutHtml = await (await call(reader, `/checkout/${ng.body.orderId}`)).text();
+  check(
+    "Naira checkout offers card, OPay, transfer and USSD",
+    ["NGN", "OPay", "Bank transfer", "USSD"].every((word) => ngCheckoutHtml.includes(word)),
+  );
   const manuscriptAccess = await call(reader, `/api/files/${await getManuscriptId(bookId, author)}`);
   check("unpaid reader cannot download the manuscript", [403, 404].includes(manuscriptAccess.status), `status ${manuscriptAccess.status}`);
   const callback = await call(reader, `/checkout/callback?reference=not_a_real_reference`);
@@ -156,10 +193,18 @@ async function main() {
   await call(seeded, "/api/auth/login", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: "reader@bookverse.ng", password: "BookVerse2026!" }),
+    body: JSON.stringify({ email: "reader@bookverse.app", password: "BookVerse2026!" }),
   });
   const library = await call(seeded, "/dashboard/library");
   check("seeded reader library shows a purchased book", (await library.text()).includes("The Salt Road"));
+  const guestClub = await call(anonymous, "/clubs/the-reading-room");
+  const guestClubHtml = await guestClub.text();
+  const memberClub = await call(seeded, "/clubs/the-reading-room");
+  const memberClubHtml = await memberClub.text();
+  check(
+    "club conversation stays member-only",
+    guestClub.status === 200 && guestClubHtml.includes("Members only") && !guestClubHtml.includes("chapter nine will make you call your mother") && memberClubHtml.includes("chapter nine will make you call your mother"),
+  );
   const review = await call(seeded, "/api/reviews", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -175,7 +220,7 @@ async function main() {
   const list = await call(seeded, "/api/library", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ bookId: await getBookId("harmattan-boys") }),
+    body: JSON.stringify({ bookId: await getBookId("dry-season-boys") }),
   });
   const listBody = await jsonBody(list);
   check("reading list toggles", list.status === 200 && typeof listBody.inList === "boolean");
@@ -189,14 +234,14 @@ async function main() {
   const aiReply = await call(reader, `/api/chat/conversations/${firstConv}/messages`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ content: "Give me a book idea about a Lagos bookshop." }),
+    body: JSON.stringify({ content: "Give me a book idea about a small bookshop." }),
   });
   const aiBody = await jsonBody(aiReply);
   check("missing Gemini key returns a clear error and no fake reply", aiReply.status === 503 && aiBody.code === "unconfigured" && !aiBody.assistant, aiBody.error || "");
   const convOne = await jsonBody(await call(reader, `/api/chat/conversations/${firstConv}`));
   const convTwo = await jsonBody(await call(reader, `/api/chat/conversations/${secondConv}`));
   check("message saved in its own conversation only", convOne.messages?.length === 1 && convTwo.messages?.length === 0);
-  const rename = await call(reader, `/api/chat/conversations/${firstConv}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: "Lagos bookshop idea" }) });
+  const rename = await call(reader, `/api/chat/conversations/${firstConv}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ title: "Bookshop idea" }) });
   check("chat can be renamed", rename.status === 200);
   const deleted = await call(reader, `/api/chat/conversations/${secondConv}`, { method: "DELETE" });
   check("chat can be deleted", deleted.status === 200);
@@ -228,7 +273,7 @@ async function main() {
     seed: 1,
     objective: "Test launch",
     goal: "Verify saving and editing",
-    audience: { name: "Test reader", age: "25-40", location: "Lagos", interests: ["fiction"], pains: ["time"], places: ["Instagram"] },
+    audience: { name: "Test reader", age: "25-40", location: "Online", interests: ["fiction"], pains: ["time"], places: ["Instagram"] },
     angles: [],
     durationDays: 7,
     startDate: "2026-02-01",
@@ -269,6 +314,28 @@ async function main() {
   const accept = await call(author, `/api/proposals/${proposalId}/accept`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "accept" }) });
   const acceptBody = await jsonBody(accept);
   check("provider accepts the proposal and opens a thread", accept.status === 200 && Boolean(acceptBody.orderId) && Boolean(acceptBody.threadId), acceptBody.error || "");
+  const acceptAgain = await call(author, `/api/proposals/${proposalId}/accept`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "accept" }) });
+  check("a proposal cannot be accepted twice", acceptAgain.status >= 400 && acceptAgain.status < 500, `status ${acceptAgain.status}`);
+
+  // Two simultaneous accepts must still produce exactly one winner.
+  const raceProposal = await call(readerMarket, "/api/proposals", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ listingId, message: "A second brief for the race check. Same scope and same deadline.", amount: "4000" }),
+  });
+  const raceId = (await jsonBody(raceProposal)).id;
+  const raceHeaders = { "content-type": "application/json" };
+  const raceBody = JSON.stringify({ action: "accept" });
+  const raceAccepts = await Promise.all([
+    call(author, `/api/proposals/${raceId}/accept`, { method: "POST", headers: raceHeaders, body: raceBody }),
+    call(author, `/api/proposals/${raceId}/accept`, { method: "POST", headers: raceHeaders, body: raceBody }),
+  ]);
+  const raceCodes = raceAccepts.map((res) => res.status);
+  check(
+    "simultaneous accepts create only one order",
+    raceCodes.filter((code) => code === 200).length === 1 && raceCodes.filter((code) => code >= 400 && code < 500).length === 1,
+    `statuses ${raceCodes.join(", ")}`,
+  );
   const message = await call(readerMarket, "/api/messages", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ threadId: acceptBody.threadId, body: "Thank you. The brief is in the shared doc." }) });
   check("client can message the provider", message.status === 201);
   const otherThread = await call(seeded, `/dashboard/messages/${acceptBody.threadId}`);

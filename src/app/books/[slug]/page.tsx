@@ -8,7 +8,9 @@ import { getBookBySlug, getBookReviews, listPublishedBooks, type PublicBook } fr
 import { getCurrentUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { hasBookAccess } from "@/lib/orders";
-import { formatMoney, humanDate } from "@/lib/money";
+import { humanDate } from "@/lib/money";
+import { localPrice } from "@/lib/currency";
+import { viewerCurrency } from "@/lib/geo";
 import { excerpt } from "@/lib/format";
 import { BuyButton, ReadingListButton, ReviewForm } from "@/components/BookActionsClient";
 
@@ -24,6 +26,8 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const book = await getBookBySlug(slug);
   if (!book) notFound();
+  const currency = await viewerCurrency();
+  const price = localPrice(book.price_kobo, currency);
   const user = await getCurrentUser();
   const isOwner = user?.id === book.author_id;
   if (book.status !== "published" && !isOwner) notFound();
@@ -81,13 +85,13 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                   <h1 style={{ fontSize: "clamp(32px,4vw,50px)", lineHeight: 1 }}>{book.title}</h1>
                   {book.subtitle && <p className="serif" style={{ fontSize: 20, color: "var(--bark)", marginTop: 8 }}>{book.subtitle}</p>}
                   <p className="muted" style={{ marginTop: 10 }}>
-                    by <Link href={`/dashboard/profile`} style={{ color: "var(--ink)", fontWeight: 600 }}>{book.author_name}</Link>
+                    by <Link href={`/discover?q=${encodeURIComponent(book.author_name)}`} style={{ color: "var(--ink)", fontWeight: 600 }}>{book.author_name}</Link>
                     {" · "}{book.pages ? `${book.pages} pages · ` : ""}{book.language}
                   </p>
                   <div className="row wrap" style={{ gap: 10, marginTop: 14 }}>
                     <Stars rating={book.rating} count={book.review_count} />
                     <span className="tag">{book.genre}</span>
-                    {book.is_free ? <span className="tag tag-good">Free read</span> : <span className="tag">{formatMoney(book.price_kobo)}</span>}
+                    {book.is_free ? <span className="tag tag-good">Free read</span> : <span className="tag">{price}</span>}
                     {access && !isOwner && <span className="tag tag-good"><Icon name="check" size={12} /> In your library</span>}
                   </div>
                   <div className="row wrap" style={{ gap: 8, marginTop: 18 }}>
@@ -103,7 +107,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
             <div className="card card-pad stack" style={{ gap: 12, position: "sticky", top: 92 }}>
               <div className="spread">
                 <span className="eyebrow">Get this book</span>
-                <span className={`tag ${book.is_free ? "tag-good" : ""}`}>{book.is_free ? "Free" : formatMoney(book.price_kobo)}</span>
+                <span className={`tag ${book.is_free ? "tag-good" : ""}`}>{book.is_free ? "Free" : price}</span>
               </div>
               <div className="row" style={{ gap: 10 }}>
                 <BookCover book={book} size="sm" />
@@ -133,7 +137,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
                     book.is_free ? (
                       <Link href={`/read/${book.id}`} className="btn btn-lg btn-block">Read free <Icon name="book" size={16} /></Link>
                     ) : (
-                      <BuyButton bookId={book.id} price={formatMoney(book.price_kobo)} alreadyOwned={false} />
+                      <BuyButton bookId={book.id} price={price} alreadyOwned={false} />
                     )
                   ) : (
                     <Link href={`/login?next=/books/${book.slug}`} className="btn btn-lg btn-block">Sign in to get this book <Icon name="arrow" size={16} /></Link>
@@ -145,6 +149,7 @@ export default async function BookPage({ params }: { params: Promise<{ slug: str
               )}
               <div className="tiny muted" style={{ lineHeight: 1.7 }}>
                 <div className="row" style={{ gap: 7 }}><Icon name="lock" size={12} /> Paid access starts only after Paystack confirms.</div>
+                {!book.is_free && <div className="row" style={{ gap: 7, marginTop: 4 }}><Icon name="shield" size={12} /> Price shown in {currency} for your country. Card, OPay, transfer or USSD.</div>}
                 <div className="row" style={{ gap: 7, marginTop: 4 }}><Icon name="shield" size={12} /> Secure hosted checkout. No card data touches BookVerse.</div>
               </div>
             </div>

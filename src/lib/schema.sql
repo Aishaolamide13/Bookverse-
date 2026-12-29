@@ -38,9 +38,14 @@ create table if not exists files (
   mime text not null,
   size integer not null,
   kind text not null default 'other',
-  data bytea not null,
+  data bytea,
+  pathname text,
+  storage text not null default 'db',
   created_at timestamptz not null default now()
 );
+alter table files alter column data drop not null;
+alter table files add column if not exists pathname text;
+alter table files add column if not exists storage text not null default 'db';
 
 create table if not exists books (
   id uuid primary key,
@@ -73,6 +78,7 @@ create table if not exists orders (
   book_id uuid references books(id) on delete set null,
   reference text not null unique,
   amount_kobo integer not null,
+  charge_amount_kobo integer,
   author_share_kobo integer not null default 0,
   platform_fee_kobo integer not null default 0,
   currency text not null default 'NGN',
@@ -84,6 +90,7 @@ create table if not exists orders (
   failure_reason text,
   created_at timestamptz not null default now()
 );
+alter table orders add column if not exists charge_amount_kobo integer;
 create index if not exists orders_buyer_idx on orders (buyer_id, created_at desc);
 create index if not exists orders_book_idx on orders (book_id);
 

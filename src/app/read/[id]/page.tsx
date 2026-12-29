@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { hasBookAccess } from "@/lib/orders";
+import { viewerCurrency } from "@/lib/geo";
 import { ReaderClient } from "./ReaderClient";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,7 @@ export default async function ReadPage({ params }: { params: Promise<{ id: strin
   );
   const book = rows[0];
   if (!book) notFound();
+  const currency = await viewerCurrency();
   const isOwner = user?.id === book.author_id;
   if (book.status !== "published" && !isOwner) notFound();
 
@@ -57,6 +59,7 @@ export default async function ReadPage({ params }: { params: Promise<{ id: strin
         authorName: book.author_name,
         isFree: book.is_free,
         priceKobo: book.price_kobo,
+        currency,
         pages: book.pages,
         manuscriptFileId: access ? book.manuscript_file_id : null,
         manuscriptName: book.manuscript_name,

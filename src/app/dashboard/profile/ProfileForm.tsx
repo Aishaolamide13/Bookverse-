@@ -94,7 +94,7 @@ export function ProfileForm({ user }: { user: User }) {
           <div className="grid grid-2" style={{ gap: 14 }}>
             <div className="field">
               <label className="label" htmlFor="city">City</label>
-              <input id="city" className="input" value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} placeholder="Lagos" />
+              <input id="city" className="input" value={city} onChange={(e) => setCity(e.target.value)} maxLength={80} placeholder="Your city" />
             </div>
             <div className="field">
               <label className="label" htmlFor="site">Website</label>

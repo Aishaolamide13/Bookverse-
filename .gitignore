@@ -10,3 +10,8 @@ data
 .DS_Store
 tsconfig.tsbuildinfo
 coverage
+
+# Local CLIs (Vercel, Neon)
+tools/
+.vercel
+.env*

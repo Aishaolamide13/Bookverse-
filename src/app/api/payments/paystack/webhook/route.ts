@@ -5,7 +5,10 @@ import { markOrderPaid } from "@/lib/orders";
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  const declared = Number(req.headers.get("content-length") || 0);
+  if (declared > 1_000_000) return json({ ok: false }, 413);
   const raw = await req.text();
+  if (raw.length > 1_000_000) return json({ ok: false }, 413);
   const signature = req.headers.get("x-paystack-signature");
   if (!verifyWebhookSignature(raw, signature)) {
     return json({ ok: false }, 401);

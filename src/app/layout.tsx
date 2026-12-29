@@ -18,14 +18,14 @@ const inter = Inter({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   title: {
-    default: "BookVerse — a home for Nigerian authors and readers",
+    default: "BookVerse — a beautiful home for stories and readers",
     template: "%s · BookVerse",
   },
   description:
-    "Discover Nigerian books, publish your manuscript, join reading clubs, hire book professionals and build your author business. By AAO Techsol.",
+    "Discover books, read free samples, publish your manuscript, join reading rooms, hire book professionals and grow your author business. Open to writers and readers everywhere.",
   openGraph: {
-    title: "BookVerse — a home for Nigerian authors and readers",
-    description: "Books, publishing, reading clubs and a creative studio. Built for the Nigerian book world.",
+    title: "BookVerse — a beautiful home for stories and readers",
+    description: "Books, publishing, reading rooms and a creative studio. Stories without borders.",
     type: "website",
   },
   icons: {

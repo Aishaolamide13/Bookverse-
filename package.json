@@ -2,19 +2,21 @@
   "name": "bookverse",
   "version": "1.0.0",
   "private": true,
-  "description": "BookVerse — a cinematic home for Nigerian authors and readers, by AAO Techsol.",
+  "description": "BookVerse — a beautiful home for books, authors and readers everywhere.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:e2e": "node scripts/e2e.mjs",
     "test:watch": "vitest",
     "db:migrate": "tsx scripts/migrate.ts",
     "seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@vercel/blob": "^3.0.1",
     "jspdf": "^2.5.2",
     "next": "15.5.7",
     "postgres": "^3.4.7",

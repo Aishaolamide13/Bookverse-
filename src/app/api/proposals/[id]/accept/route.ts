@@ -32,7 +32,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (proposal.provider_id !== user.id) throw new ApiError("Only the provider can answer this proposal.", 403);
       if (proposal.status !== "pending") throw new ApiError("This proposal was already answered.");
 
-      await q("update proposals set status = $2 where id = $1", [id, action === "accept" ? "accepted" : "declined"]);
+      const won = await q<{ id: string }>(
+        "update proposals set status = $2 where id = $1 and status = 'pending' returning id",
+        [id, action === "accept" ? "accepted" : "declined"],
+      );
+      if (!won.length) throw new ApiError("This proposal was already answered.");
       if (action === "decline") {
         await notify(q, {
           userId: proposal.client_id,

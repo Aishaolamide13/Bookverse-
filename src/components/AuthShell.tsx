@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { Mascot } from "./Mascot";
+import { MimoGreeter } from "./MimoGreeter";
 
 export function AuthShell({
   children,
@@ -26,7 +27,7 @@ export function AuthShell({
         </div>
         <div className="row" style={{ gap: 8, color: "var(--muted)" }}>
           <Mascot size={40} mood="idle" />
-          <span className="tiny">Momo keeps your place while you are away.</span>
+          <span className="tiny">Mimo keeps your place while you are away.</span>
         </div>
       </div>
       <div className="auth-art" style={{ position: "relative", margin: 16, borderRadius: 28, overflow: "hidden", minHeight: 520 }}>
@@ -40,10 +41,11 @@ export function AuthShell({
           <div className="row" style={{ marginTop: 16, gap: 8, opacity: 0.8 }}>
             <span className="tiny">The BookVerse house note</span>
             <span className="tiny">·</span>
-            <span className="tiny">AAO Techsol</span>
+            <span className="tiny">For readers everywhere</span>
           </div>
         </div>
       </div>
+      <MimoGreeter />
       <style>{`
         @media (max-width: 880px) {
           .auth-grid { grid-template-columns: 1fr !important; }

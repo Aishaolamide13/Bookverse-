@@ -12,7 +12,7 @@ type Saved = { id: string; title: string; data: CampaignData; updated_at: string
 const OBJECTIVES = [
   "Sell 150 copies in the first 30 days",
   "Get 500 free-sample reads this month",
-  "Fill a 30-person launch event in Lagos",
+  "Fill a 30-person launch event in my city",
   "Grow my reader email list by 200",
   "Get 25 honest reader reviews on BookVerse",
 ];
@@ -413,8 +413,8 @@ export function PlannerClient({ authorName, books, saved }: { authorName: string
           </div>
           <div className="card card-pad">
             <div className="eyebrow" style={{ marginBottom: 6 }}>Need sharper copy?</div>
-            <p className="tiny muted" style={{ marginBottom: 10 }}>Ask Momo to rewrite hooks, captions or emails in your voice. The assistant is free to use with a Gemini key.</p>
-            <a href="/dashboard/chat" className="btn btn-ghost btn-sm btn-block">Open Momo</a>
+            <p className="tiny muted" style={{ marginBottom: 10 }}>Ask Mimo to rewrite hooks, captions or emails in your voice. The assistant is free to use with a Gemini key.</p>
+            <a href="/dashboard/chat" className="btn btn-ghost btn-sm btn-block">Open Mimo</a>
           </div>
         </aside>
       </div>

@@ -6,6 +6,8 @@ import { Mascot } from "@/components/Mascot";
 import { SectionHead, Stars } from "@/components/Ui";
 import { catalogStats, getFeaturedBooks, listClubs, listServices, type PublicBook } from "@/lib/catalog";
 import { formatMoney } from "@/lib/money";
+import { localPrice } from "@/lib/currency";
+import { viewerCurrency } from "@/lib/geo";
 import { ROLE_INFO } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +31,7 @@ const POSTER_SAMPLES = [
   {
     bg: "linear-gradient(150deg,#f6eee1,#eadcc7)",
     eyebrow: "PREORDER OPEN",
-    title: "A story steeped\nin harmattan\ndust and hope.",
+    title: "A story steeped\nin old letters\nand hope.",
     color: "#3b2a1d",
     emoji: "📚",
   },
@@ -43,6 +45,7 @@ const POSTER_SAMPLES = [
 ];
 
 export default async function HomePage() {
+  const currency = await viewerCurrency();
   const [featured, clubs, services, stats] = await Promise.all([
     safe<PublicBook[]>(getFeaturedBooks(6), []),
     safe(listClubs(), []),
@@ -61,20 +64,20 @@ export default async function HomePage() {
                 <div className="row wrap" style={{ gap: 10, marginBottom: 22 }}>
                   <span className="tag">
                     <span style={{ width: 6, height: 6, borderRadius: 9, background: "var(--sage)", display: "inline-block" }} />
-                    Public beta · open to Nigerian authors
+                    Public beta · open worldwide
                   </span>
-                  <span className="tag tag-plain">By AAO Techsol</span>
+                  <span className="tag tag-plain">Every story, every reader</span>
                 </div>
                 <h1>
-                  Where Nigerian
+                  Every story
                   <br />
-                  stories find
+                  deserves
                   <br />
-                  <em>their readers.</em>
+                  <em>its reader.</em>
                 </h1>
-                <p className="lead" style={{ maxWidth: 500, marginTop: 24 }}>
-                  Publish your manuscript in a beautiful atelier. Discover books that sound like home.
-                  Join reading clubs, hire book professionals, and grow an author business — all in one calm place.
+                <p className="lead" style={{ maxWidth: 510, marginTop: 24 }}>
+                  A beautiful home for books, writers and the people who love them. Read a free sample,
+                  publish in a calm atelier, join a reading room, and grow your author business — anywhere in the world.
                 </p>
 
                 <form action="/discover" className="card" style={{ display: "flex", gap: 8, padding: 8, marginTop: 28, maxWidth: 520, borderRadius: 999 }}>
@@ -116,8 +119,8 @@ export default async function HomePage() {
                     <span>MEMBERS</span>
                   </div>
                   <div className="hero-stat">
-                    <b>₦</b>
-                    <span>NATIVE NAIRA PRICING</span>
+                    <b>100%</b>
+                    <span>FREE SAMPLES FIRST</span>
                   </div>
                 </div>
               </div>
@@ -128,14 +131,17 @@ export default async function HomePage() {
                   <img src="/img/reading-nook.jpg" alt="A warm reading nook with books, coffee and afternoon light" />
                 </div>
                 <div className="hero-float float-momo">
-                  <Mascot size={92} mood="wave" />
+                  <div className="hero-mimo-note">
+                    <b>Hi, I&apos;m Mimo!</b> How can I help you today?
+                  </div>
+                  <Mascot size={108} mood="wave" />
                 </div>
                 <div className="hero-float float-quote">
                   <div className="eyebrow" style={{ marginBottom: 8 }}>Reader note</div>
                   <p className="serif" style={{ fontSize: 17, lineHeight: 1.35 }}>
                     “I saw my mother in this book. I had to call her.”
                   </p>
-                  <div className="tiny muted" style={{ marginTop: 8 }}>Ada · Lagos book club</div>
+                  <div className="tiny muted" style={{ marginTop: 8 }}>Ada · The Reading Room</div>
                 </div>
                 <div className="hero-float float-progress">
                   <div className="spread" style={{ marginBottom: 8 }}>
@@ -155,13 +161,21 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <div className="page">
+        <div className="marquee" aria-hidden="true">
+          <div className="marquee-track">
+            {["Literary fiction", "Romance", "Mystery", "Fantasy", "Poetry", "Memoir", "Thriller", "Young adult", "History", "Science fiction", "Literary fiction", "Romance", "Mystery", "Fantasy", "Poetry", "Memoir", "Thriller", "Young adult", "History", "Science fiction"].map((word, i) => (
+              <span key={`${word}-${i}`}>{word} <i>✦</i></span>
+            ))}
+          </div>
+        </div>
+
+        <div className="page" style={{ paddingTop: 26 }}>
           <div className="card" style={{ padding: "14px 22px", display: "flex", gap: 26, flexWrap: "wrap", alignItems: "center", justifyContent: "center", fontSize: 12.5, color: "var(--muted)" }}>
-            <span className="row" style={{ gap: 8 }}><Icon name="book" size={15} /> Manuscripts & samples</span>
-            <span className="row" style={{ gap: 8 }}><Icon name="shield" size={15} /> Secure Paystack checkout</span>
+            <span className="row" style={{ gap: 8 }}><Icon name="book" size={15} /> Free samples on every paid book</span>
+            <span className="row" style={{ gap: 8 }}><Icon name="shield" size={15} /> Secure hosted checkout</span>
             <span className="row" style={{ gap: 8 }}><Icon name="studio" size={15} /> Creative Studio</span>
-            <span className="row" style={{ gap: 8 }}><Icon name="users" size={15} /> Reading clubs & events</span>
-            <span className="row" style={{ gap: 8 }}><Icon name="sparkles" size={15} /> Momo, your writing companion</span>
+            <span className="row" style={{ gap: 8 }}><Icon name="users" size={15} /> Reading rooms & events</span>
+            <span className="row" style={{ gap: 8 }}><Icon name="sparkles" size={15} /> Mimo, your writing companion</span>
           </div>
         </div>
 
@@ -169,8 +183,8 @@ export default async function HomePage() {
           <div className="page">
             <SectionHead
               eyebrow="On the shelf this week"
-              title="Books with warm blood in them."
-              body="Hand-picked from the BookVerse shelf. Every book offers a free sample, so you can fall in before you buy."
+              title="Stories that hold you."
+              body="Hand-picked from the BookVerse shelf. Every paid book offers a free sample, so you can fall in before you buy."
               action={
                 <Link href="/discover" className="btn btn-ghost">
                   Browse the shelf <Icon name="arrow" size={15} />
@@ -193,7 +207,7 @@ export default async function HomePage() {
                       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                         <div className="shelf-title">{book.title}</div>
                         <span className="tag" style={{ padding: "3px 9px", fontSize: 10.5, flex: "none" }}>
-                          {book.is_free ? "Free" : formatMoney(book.price_kobo)}
+                          {book.is_free ? "Free" : localPrice(book.price_kobo, currency)}
                         </span>
                       </div>
                       <div className="shelf-author">by {book.author_name}</div>
@@ -225,7 +239,7 @@ export default async function HomePage() {
                     writes a 14-day campaign you can edit, copy and export.
                   </p>
                   <div className="stack" style={{ gap: 12, marginTop: 22 }}>
-                    {["Book launch & preorder templates", "Editable campaign calendar with captions and hooks", "Export-ready for Instagram, WhatsApp and print"].map((line) => (
+                    {["Book launch & preorder templates", "Editable campaign calendar with captions and hooks", "Export-ready for social, email and print"].map((line) => (
                       <div key={line} className="row" style={{ gap: 10 }}>
                         <span className="tag tag-good" style={{ padding: 3, width: 22, height: 22, justifyContent: "center" }}>
                           <Icon name="check" size={12} />
@@ -240,7 +254,7 @@ export default async function HomePage() {
                   </div>
                 </div>
                 <div style={{ background: "#efe3d2", padding: 34, position: "relative", minHeight: 430 }} className="dotgrid">
-                  <div style={{ display: "flex", gap: 16, justifyContent: "center", alignItems: "center", height: "100%" }}>
+                  <div className="poster-row" style={{ display: "flex", gap: 16, justifyContent: "center", alignItems: "center", height: "100%" }}>
                     {POSTER_SAMPLES.map((p, i) => (
                       <div
                         key={p.title}
@@ -369,7 +383,7 @@ export default async function HomePage() {
                 </h2>
                 <p style={{ color: "#e3d3bf", marginTop: 14, fontSize: 16 }}>
                   It takes ten minutes to set up a book. Upload the cover and manuscript, add a sample chapter,
-                  set a Naira price, and publish when you are ready. No card needed to join the beta.
+                  set your price, and publish when you are ready. No card needed to join the beta.
                 </p>
                 <div className="row wrap" style={{ gap: 12, marginTop: 26 }}>
                   <Link href="/register?role=author" className="btn btn-gold btn-lg">Publish a book</Link>

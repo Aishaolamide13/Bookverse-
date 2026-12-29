@@ -50,7 +50,7 @@ export function LoginForm() {
         <div>
           <b>Beta demo accounts</b>
           <div className="tiny" style={{ marginTop: 4, lineHeight: 1.7 }}>
-            Reader: <code>reader@bookverse.ng</code> · Author: <code>author@bookverse.ng</code> · Editor: <code>editor@bookverse.ng</code>
+            Reader: <code>reader@bookverse.app</code> · Author: <code>author@bookverse.app</code> · Editor: <code>editor@bookverse.app</code>
             <br />
             Password for all demo accounts: <code>BookVerse2026!</code>
           </div>
@@ -59,7 +59,7 @@ export function LoginForm() {
             className="btn btn-ghost btn-sm"
             style={{ marginTop: 9 }}
             onClick={() => {
-              setEmail("author@bookverse.ng");
+              setEmail("author@bookverse.app");
               setPassword("BookVerse2026!");
             }}
           >

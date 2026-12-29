@@ -17,13 +17,13 @@ const BOOKS = [
     genre: "Literary Fiction",
     price: 450000,
     pages: 348,
-    tags: ["family", "Lagos", "inheritance", "literary"],
+    tags: ["family", "coast", "inheritance", "literary"],
     description:
-      "When Ifeoma Adeyemi returns to Lagos to bury her mother, she finds a house full of strangers, a ledger of debts she never knew existed, and a half-sister who has been waiting nineteen years for an explanation. The Salt Road is a warm, unflinching story about the things Nigerian families carry in silence — and the courage it takes to put them down. For readers of quiet literary fiction and big family secrets.",
+      "When Ifeoma Adeyemi returns to her coastal hometown to bury her mother, she finds a house full of strangers, a ledger of debts she never knew existed, and a half-sister who has been waiting nineteen years for an explanation. The Salt Road is a warm, unflinching story about the things families carry in silence — and the courage it takes to put them down. For readers of quiet literary fiction and big family secrets.",
     samples: [
       {
-        title: "Chapter one — The house on Bode Thomas",
-        content: `The house had been painted the colour of weak tea.\n\nIfeoma noticed this before she noticed the crowd, before the canopy, before the woman in the blue gele who was crying with the ease of someone paid to cry. The house had been cream when she left it. Now it was tea, and the gate had been widened, and a small sign she did not recognise hung beside the intercom: ADEYEMI FAMILY RESIDENCE.\n\nFamily. The word sat in her mouth like a stone.\n\nShe had flown from Houston with one suitcase and a folder of documents. In the folder were her mother's death certificate, a letter from a lawyer she had never met, and a photograph of a girl who looked exactly like her at seventeen.\n\n"You came," said a voice behind her.\n\nThe woman was tall, and her face had the same high forehead Ifeoma saw in the mirror every morning. She wore no gele. Her hands were empty.\n\n"I came," Ifeoma said.\n\nThe heat pressed down on both of them. Somewhere inside the house, a kettle began to sing.`,
+        title: "Chapter one — The house on the hill",
+        content: `The house had been painted the colour of weak tea.\n\nIfeoma noticed this before she noticed the crowd, before the canopy, before the woman in the blue scarf who was crying with the ease of someone paid to cry. The house had been cream when she left it. Now it was tea, and the gate had been widened, and a small sign she did not recognise hung beside the intercom: ADEYEMI FAMILY RESIDENCE.\n\nFamily. The word sat in her mouth like a stone.\n\nShe had flown from Houston with one suitcase and a folder of documents. In the folder were her mother's death certificate, a letter from a lawyer she had never met, and a photograph of a girl who looked exactly like her at seventeen.\n\n"You came," said a voice behind her.\n\nThe woman was tall, and her face had the same high forehead Ifeoma saw in the mirror every morning. She wore no scarf. Her hands were empty.\n\n"I came," Ifeoma said.\n\nThe heat pressed down on both of them. Somewhere inside the house, a kettle began to sing.`,
       },
       {
         title: "Chapter two — What the ledger kept",
@@ -33,31 +33,31 @@ const BOOKS = [
   },
   {
     author: "tunde",
-    title: "Harmattan Boys",
-    subtitle: "A Lagos coming-of-age story",
+    title: "Dry Season Boys",
+    subtitle: "A coming-of-age story",
     genre: "Young Adult",
     price: 300000,
     pages: 264,
-    tags: ["Lagos", "friendship", "coming of age", "harmattan"],
+    tags: ["friendship", "coming of age", "summer", "family"],
     description:
-      "Three boys, one borrowed motorcycle, and a harmattan holiday that changes everything. Deji wants to be a musician, Simi wants to leave Lagos, and Femi wants his father to look at him once without calculating. A funny, tender novel about the year the dust came early and stayed.",
+      "Three boys, one borrowed motorcycle, and a long dry holiday that changes everything. Deji wants to be a musician, Simi wants to leave town, and Femi wants his father to look at him once without calculating. A funny, tender novel about the year the dust came early and stayed.",
     samples: [
       {
         title: "Chapter one — The dusty season",
-        content: `The harmattan came early that year, the way bad news sometimes does.\n\nDeji woke with his lips cracked and his mother already at the door, broom in hand, chasing dust that would return before lunch. Outside, the sky was the colour of old newspaper. Somewhere beyond the compound wall, Simi was honking the borrowed motorcycle twice, then once, then twice again — their code since primary five.\n\n"Your friend is a menace," his mother said.\n\n"He is," Deji agreed, and reached for his shoes.\n\nThey had one holiday left before results came out. One holiday before everything became either possible or finished. In the back of his throat, the dust tasted like the beginning of something.`,
+        content: `The dry season came early that year, the way bad news sometimes does.\n\nDeji woke with his lips cracked and his mother already at the door, broom in hand, chasing dust that would return before lunch. Outside, the sky was the colour of old newspaper. Somewhere beyond the compound wall, Simi was honking the borrowed motorcycle twice, then once, then twice again — their code since primary five.\n\n"Your friend is a menace," his mother said.\n\n"He is," Deji agreed, and reached for his shoes.\n\nThey had one holiday left before results came out. One holiday before everything became either possible or finished. In the back of his throat, the dust tasted like the beginning of something.`,
       },
     ],
   },
   {
     author: "ifeoma",
-    title: "Small Gods of Bodija",
-    subtitle: "Stories from the market",
+    title: "Small Gods of the Market",
+    subtitle: "Stories from the old market",
     genre: "Fiction",
     price: 250000,
     pages: 198,
-    tags: ["Ibadan", "short stories", "market", "faith"],
+    tags: ["short stories", "market", "faith", "community"],
     description:
-      "Nine linked stories set in Bodija market, where a trader bargains with a god, a tailor keeps a customer's ghost, and a girl sells tomatoes with the confidence of a small general. Warm, funny and quietly devastating, these are stories about faith negotiated at the level of daily bread.",
+      "Nine linked stories set in the old market, where a trader bargains with a god, a tailor keeps a customer's ghost, and a girl sells tomatoes with the confidence of a small general. Warm, funny and quietly devastating, these are stories about faith negotiated at the level of daily bread.",
     samples: [
       {
         title: "The tomato girl",
@@ -72,9 +72,9 @@ const BOOKS = [
     genre: "Non-fiction",
     price: 200000,
     pages: 176,
-    tags: ["writing", "publishing", "craft", "Nigeria"],
+    tags: ["writing", "publishing", "craft", "career"],
     description:
-      "A practical, encouraging guide for Nigerian writers who are tired of advice written for somebody else. Twelve letters cover the first page, the middle slog, editing without shame, querying, self-publishing, pricing in naira, and building a relationship with readers that lasts longer than launch week.",
+      "A practical, encouraging guide for writers who are tired of advice written for somebody else. Twelve letters cover the first page, the middle slog, editing without shame, querying, self-publishing, pricing your work, and building a relationship with readers that lasts longer than launch week.",
     samples: [
       {
         title: "Letter one — Start badly",
@@ -84,14 +84,14 @@ const BOOKS = [
   },
   {
     author: "tunde",
-    title: "The Lagos Agent",
+    title: "The Harbour Agent",
     subtitle: "A thriller",
     genre: "Thriller",
     price: 350000,
     pages: 312,
-    tags: ["thriller", "Lagos", "politics", "suspense"],
+    tags: ["thriller", "politics", "suspense", "diplomacy"],
     description:
-      "A junior diplomat with a tidy life and an untidy secret is offered one file at a Victoria Island cocktail party. By midnight the file is gone, her contact is dead, and the only person who can help her is the journalist who ruined her father. A fast, sharp Lagos thriller.",
+      "A junior diplomat with a tidy life and an untidy secret is offered one file at a harbour cocktail party. By midnight the file is gone, her contact is dead, and the only person who can help her is the journalist who ruined her father. A fast, sharp coastal thriller.",
     samples: [
       {
         title: "Chapter one — One file",
@@ -106,9 +106,9 @@ const BOOKS = [
     genre: "Historical",
     price: 400000,
     pages: 402,
-    tags: ["cocoa", "Ibadan", "history", "family"],
+    tags: ["cocoa", "history", "family", "estate"],
     description:
-      "In 1954, a cocoa farmer's daughter inherits a trade, a feud and a name she is not sure belongs to her. Spanning four decades of Nigerian history, Cocoa Season is about what a family decides to remember.",
+      "In 1954, a cocoa farmer's daughter inherits a trade, a feud and a name she is not sure belongs to her. Spanning four decades of a country's history, Cocoa Season is about what a family decides to remember.",
     samples: [
       {
         title: "Chapter one — The weighing",
@@ -119,14 +119,14 @@ const BOOKS = [
 ];
 
 const COVER_USERS = [
-  { key: "author", email: "author@bookverse.ng", name: "Amaka Obi", pen: "Amaka Obi", role: "author", roles: ["author", "publisher"], bio: "Novelist, writing teacher and publisher in Lagos. Two books, one kettle, a window that faces the rain." },
-  { key: "tunde", email: "tunde@bookverse.ng", name: "Tunde Bakare", pen: "Tunde Bakare", role: "author", roles: ["author"], bio: "Lagos-based writer of coming-of-age fiction and thrillers. Former journalist." },
-  { key: "ifeoma", email: "ifeoma@bookverse.ng", name: "Ifeoma Eze", pen: "Ifeoma Eze", role: "author", roles: ["author", "reviewer"], bio: "Short story writer and cultural critic based in Ibadan." },
-  { key: "reader", email: "reader@bookverse.ng", name: "Ada Nwosu", pen: null, role: "reader", roles: ["reader", "reviewer"], bio: "Reader, book club host, reviewer of quiet fiction." },
-  { key: "editor", email: "editor@bookverse.ng", name: "Bisi Adeleke", pen: null, role: "editor", roles: ["editor", "reviewer"], bio: "Developmental editor for literary and upmarket fiction. 11 years, 40+ books." },
-  { key: "designer", email: "designer@bookverse.ng", name: "Kelechi Umeh", pen: null, role: "designer", roles: ["designer"], bio: "Book cover designer and art director. Warm, typographic covers for African stories." },
-  { key: "promoter", email: "promoter@bookverse.ng", name: "Seyi Bankole", pen: null, role: "promoter", roles: ["promoter"], bio: "Reader marketing for Nigerian authors. Launches that feel like conversations." },
-  { key: "publisher", email: "publisher@bookverse.ng", name: "Ruve Press", pen: null, role: "publisher", roles: ["publisher"], bio: "An independent press in Lagos publishing bold new voices." },
+  { key: "author", email: "author@bookverse.app", name: "Amaka Obi", pen: "Amaka Obi", role: "author", roles: ["author", "publisher"], bio: "Novelist, writing teacher and publisher. Two books, one kettle, a window that faces the rain." },
+  { key: "tunde", email: "tunde@bookverse.app", name: "Tunde Bakare", pen: "Tunde Bakare", role: "author", roles: ["author"], bio: "Writer of coming-of-age fiction and thrillers. Former journalist." },
+  { key: "ifeoma", email: "ifeoma@bookverse.app", name: "Ifeoma Eze", pen: "Ifeoma Eze", role: "author", roles: ["author", "reviewer"], bio: "Short story writer and cultural critic." },
+  { key: "reader", email: "reader@bookverse.app", name: "Ada Nwosu", pen: null, role: "reader", roles: ["reader", "reviewer"], bio: "Reader, book club host, reviewer of quiet fiction." },
+  { key: "editor", email: "editor@bookverse.app", name: "Bisi Adeleke", pen: null, role: "editor", roles: ["editor", "reviewer"], bio: "Developmental editor for literary and upmarket fiction. 11 years, 40+ books." },
+  { key: "designer", email: "designer@bookverse.app", name: "Kelechi Umeh", pen: null, role: "designer", roles: ["designer"], bio: "Book cover designer and art director. Warm, typographic covers for bold stories." },
+  { key: "promoter", email: "promoter@bookverse.app", name: "Seyi Bankole", pen: null, role: "promoter", roles: ["promoter"], bio: "Reader marketing for authors. Launches that feel like conversations." },
+  { key: "publisher", email: "publisher@bookverse.app", name: "Ruve Press", pen: null, role: "publisher", roles: ["publisher"], bio: "An independent press publishing bold new voices." },
 ];
 
 async function main() {
@@ -147,7 +147,7 @@ async function main() {
       await q(
         `insert into users (id, email, password_hash, name, pen_name, slug, bio, roles, primary_role, city)
          values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-        [userId, person.email, passwordHash, person.name, person.pen, person.email.split("@")[0], person.bio, person.roles, person.role, "Lagos"],
+        [userId, person.email, passwordHash, person.name, person.pen, person.email.split("@")[0], person.bio, person.roles, person.role, "Online"],
       );
     }
 
@@ -161,27 +161,37 @@ async function main() {
          values ($1,$2,$3,$4,$5,$6,$7,$8,'English',$9,$10,false,'published',$11, now() - ($12 || ' days')::interval)`,
         [bookId, users[book.author], book.title, slug, book.subtitle, book.description, book.genre, book.tags, JSON.stringify(book.samples), book.price, book.pages, String(30 - BOOKS.indexOf(book) * 4)],
       );
+      // Give every demo book a readable manuscript so the reader works end to end.
+      const manuscriptText = book.samples.map((sample) => `${sample.title}\n\n${sample.content}`).join("\n\n");
+      const manuscriptId = id();
+      const manuscriptName = `${slug}.txt`;
+      const manuscriptBytes = Buffer.from(manuscriptText, "utf8");
+      await q(
+        "insert into files (id, owner_id, name, mime, size, kind, data) values ($1,$2,$3,'text/plain',$4,'manuscript',$5)",
+        [manuscriptId, users[book.author], manuscriptName, manuscriptBytes.length, manuscriptBytes],
+      );
+      await q("update books set manuscript_file_id = $1, manuscript_name = $2 where id = $3", [manuscriptId, manuscriptName, bookId]);
     }
 
     // A free reader bonus and a private draft for the demo author.
     const freeId = id();
     await q(
       `insert into books (id, author_id, title, slug, subtitle, description, genre, tags, samples, price_kobo, is_free, status, pages, published_at)
-       values ($1,$2,'The First Page','the-first-page','Five openings from Nigerian novels','A free taste of five strong openings, collected by BookVerse for readers who choose by the first line. Includes notes on why each opening holds the reader.', 'Fiction', $3, $4, 0, true, 'published', 28, now())`,
+       values ($1,$2,'The First Page','the-first-page','Five openings from five strong novels','A free taste of five strong openings, collected by BookVerse for readers who choose by the first line. Includes notes on why each opening holds the reader.', 'Fiction', $3, $4, 0, true, 'published', 28, now())`,
       [freeId, users.author, ["openings", "free", "samples"], JSON.stringify([{ title: "Opening one", content: "The house had been painted the colour of weak tea.\n\nThat is how you begin a story about family: with a familiar thing made unfamiliar. Read the first line aloud. Notice the small wrongness. That is where the reader enters." }])],
     );
     const draftId = id();
     await q(
       `insert into books (id, author_id, title, slug, subtitle, description, genre, tags, samples, price_kobo, is_free, status, pages)
-       values ($1,$2,'The Second Wife of Ikoyi','the-second-wife-of-ikoyi','A novel in progress','A wealthy Ikoyi household, a new wife, and a cook who sees everything. Draft in progress — private until the author is ready. Any reader trying this link gets a 404 by design.', 'Literary Fiction', $3, '[]', 350000, false, 'draft', 210)`,
-      [draftId, users.author, ["draft", "Ikoyi"]],
+       values ($1,$2,'The Second Wife','the-second-wife','A novel in progress','A wealthy household, a new wife, and a cook who sees everything. Draft in progress — private until the author is ready. Any reader trying this link gets a 404 by design.', 'Literary Fiction', $3, '[]', 350000, false, 'draft', 210)`,
+      [draftId, users.author, ["draft", "family"]],
     );
 
     // Reading club + events + posts.
     const club1 = id();
     const club2 = id();
-    await q("insert into clubs (id, owner_id, name, slug, description, city, is_virtual) values ($1,$2,'The Lagos Reading Room','lagos-reading-room','A monthly club for people who like their fiction with a little argument. We meet in Yaba and online, read one Nigerian book a month, and take the work seriously without taking ourselves too seriously.', 'Lagos', true)", [club1, users.reader]);
-    await q("insert into clubs (id, owner_id, name, slug, description, city, is_virtual) values ($1,$2,'Quiet Readers of Ibadan','quiet-readers-ibadan','For readers in Ibadan who prefer small groups and long conversations. Tea, short stories and no pressure to finish.', 'Ibadan', false)", [club2, users.ifeoma]);
+    await q("insert into clubs (id, owner_id, name, slug, description, city, is_virtual) values ($1,$2,'The Reading Room','the-reading-room','A monthly club for people who like their fiction with a little argument. We meet online, read one book a month, and take the work seriously without taking ourselves too seriously.', 'Online', true)", [club1, users.reader]);
+    await q("insert into clubs (id, owner_id, name, slug, description, city, is_virtual) values ($1,$2,'Quiet Readers','quiet-readers','For readers who prefer small groups and long conversations. Tea, short stories and no pressure to finish.', 'Online', true)", [club2, users.ifeoma]);
     for (const key of ["reader", "author", "editor", "ifeoma"]) {
       await q("insert into club_members (club_id, user_id) values ($1,$2) on conflict do nothing", [club1, users[key]]);
     }
@@ -197,15 +207,15 @@ async function main() {
     );
     await q(
       `insert into club_events (id, club_id, title, description, starts_at, location) values
-       ($1,$2,'March reading: The Salt Road','A loose, warm conversation about family, inheritance and what we owe our mothers. Bring one line you underlined.', now() + interval '9 days', 'The Reading Room, Yaba + online'),
-       ($3,$4,'Short story evening: Small Gods of Bodija','Ifeoma Eze reads from her collection and takes questions.', now() + interval '16 days', 'Online')`,
+       ($1,$2,'March reading: The Salt Road','A loose, warm conversation about family, inheritance and what we owe our mothers. Bring one line you underlined.', now() + interval '9 days', 'The Reading Room + online'),
+       ($3,$4,'Short story evening: Small Gods of the Market','Ifeoma Eze reads from her collection and takes questions.', now() + interval '16 days', 'Online')`,
       [id(), club1, id(), club2],
     );
 
     // Services.
     const listings: Record<string, string> = {};
     const listingSeed = [
-      ["edit-dev", "editor", "Developmental edit for literary fiction", "Editing", 7500000, 21, "A full developmental read of your manuscript: structure, pacing, character arcs, point of view and the honest conversation your book needs before line editing. You get a 12–18 page editorial letter, a marked-up manuscript and a 60-minute call. I work in Google Docs and Track Changes. Nigerian authors welcome; payment in Naira."],
+      ["edit-dev", "editor", "Developmental edit for literary fiction", "Editing", 7500000, 21, "A full developmental read of your manuscript: structure, pacing, character arcs, point of view and the honest conversation your book needs before line editing. You get a 12–18 page editorial letter, a marked-up manuscript and a 60-minute call. I work in Google Docs and Track Changes. Writers everywhere are welcome."],
       ["edit-proof", "editor", "Final proofread (up to 90k words)", "Proofreading", 2500000, 7, "A careful final pass for typos, consistency and small errors after your layout. Two rounds, a clean style sheet and a tracked changes file. I do not rewrite your sentences."],
       ["cover-warm", "designer", "Warm editorial book cover + ebook files", "Cover Design", 4500000, 10, "A bespoke cover with two initial directions and two revision rounds. You receive front cover, full wraparound paperback and ebook JPG/PNG, plus social crops. I read the sample first; the cover should feel like the book, not like a trend."],
       ["launch-14", "promoter", "14-day Instagram + WhatsApp launch", "Marketing", 3000000, 14, "A complete launch built with you: positioning, 14-day content calendar, hooks, captions, hashtags, WhatsApp status scripts, three emails and a launch-day flow. Daily check-ins in one message thread and a post-launch review."],
@@ -224,10 +234,10 @@ async function main() {
     const reviewData: [string, string, number, string][] = [
       ["The Salt Road", "reader", 5, "I read this in two sittings and then called my mother. The ledger chapters are extraordinary — quiet, specific, devastating. The ending refuses the easy forgiveness and is better for it."],
       ["The Salt Road", "editor", 5, "A structurally brave novel. The dual timeline earns its keep, and Ifeoma is one of the most convincing characters I have read this year."],
-      ["Harmattan Boys", "reader", 4, "Funny and tender. The motorcycle scenes had me laughing out loud, and the last chapter is genuinely moving. A strong recommendation for older teens."],
-      ["Small Gods of Bodija", "reader", 5, "These stories understand that faith is negotiated at the level of daily bread. The tomato girl is an all-timer."],
-      ["The Lagos Agent", "reader", 4, "Sharp and fast. I wanted one more chapter with the journalist, but the pacing is excellent and the Lagos details ring true."],
-      ["Letters to a New Writer", "editor", 5, "The most useful book on writing I have read by a Nigerian author. The letter on editing without shame should be printed and pinned above every desk."],
+      ["Dry Season Boys", "reader", 4, "Funny and tender. The motorcycle scenes had me laughing out loud, and the last chapter is genuinely moving. A strong recommendation for older teens."],
+      ["Small Gods of the Market", "reader", 5, "These stories understand that faith is negotiated at the level of daily bread. The tomato girl is an all-timer."],
+      ["The Harbour Agent", "reader", 4, "Sharp and fast. I wanted one more chapter with the journalist, but the pacing is excellent and the harbour details ring true."],
+      ["Letters to a New Writer", "editor", 5, "The most useful book on writing I have read in years. The letter on editing without shame should be printed and pinned above every desk."],
     ];
     for (const [title, person, rating, body] of reviewData) {
       await q("insert into reviews (id, book_id, user_id, rating, body) values ($1,$2,$3,$4,$5)", [id(), bookIds[title], users[person], rating, body]);
@@ -253,7 +263,7 @@ async function main() {
         { account: "house:revenue", direction: "credit", amountKobo: split.platformFeeKobo },
       ],
     });
-    await q("insert into reading_list (user_id, book_id) values ($1,$2) on conflict do nothing", [users.reader, bookIds["Harmattan Boys"]]);
+    await q("insert into reading_list (user_id, book_id) values ($1,$2) on conflict do nothing", [users.reader, bookIds["Dry Season Boys"]]);
     await q("insert into reading_progress (user_id, book_id, percent, chapter) values ($1,$2,42,0) on conflict do nothing", [users.reader, bookIds["The Salt Road"]]);
 
     // A completed service engagement with messages.
@@ -262,7 +272,7 @@ async function main() {
     const threadId = id();
     await q(
       "insert into proposals (id, listing_id, client_id, provider_id, message, amount_kobo, status) values ($1,$2,$3,$4,$5,$6,'accepted')",
-      [proposalId, listings["edit-dev"], users.author, users.editor, "I have a 92k-word literary novel in its second draft. I need structural feedback before I send it to my publisher. Family saga, dual timeline, Lagos and Houston.", 7500000],
+      [proposalId, listings["edit-dev"], users.author, users.editor, "I have a 92k-word literary novel in its second draft. I need structural feedback before I send it to my publisher. Family saga, dual timeline, a coastal city and Houston.", 7500000],
     );
     await q(
       "insert into service_orders (id, proposal_id, listing_id, client_id, provider_id, title, amount_kobo, status) values ($1,$2,$3,$4,$5,'Developmental edit for literary fiction',$6,'active')",

@@ -1,5 +1,6 @@
 import { query, transaction } from "./db";
 import { postTransaction, saleLines } from "./ledger";
+import { formatMoney } from "./money";
 import { notify } from "./notify";
 import { paystackConfig } from "./paystack";
 
@@ -9,6 +10,7 @@ export type OrderRow = {
   book_id: string | null;
   reference: string;
   amount_kobo: number;
+  charge_amount_kobo: number | null;
   author_share_kobo: number;
   platform_fee_kobo: number;
   currency: string;
@@ -21,6 +23,9 @@ export type OrderRow = {
  * Marks an order paid only after Paystack verification (server verify or webhook).
  * Idempotent: the UPDATE only matches a pending order, and the ledger posting is keyed
  * on the order reference. Mismatched amounts are rejected.
+ *
+ * `amount_kobo` stays the Naira book price so author wallets keep one currency.
+ * `charge_amount_kobo` is what the reader actually paid, in `currency`.
  */
 export async function markOrderPaid(input: {
   reference: string;
@@ -41,7 +46,7 @@ export async function markOrderPaid(input: {
     if (!order) return { paid: false, reason: "Order not found." };
     if (order.status === "paid") return { paid: true, order };
     if (order.status !== "pending") return { paid: false, reason: `Order is ${order.status}.` };
-    if (input.verifiedAmountKobo !== order.amount_kobo) {
+    if (input.verifiedAmountKobo !== (order.charge_amount_kobo ?? order.amount_kobo)) {
       return { paid: false, reason: "Verified amount does not match the order total." };
     }
     if ((input.currency ?? "NGN") !== order.currency) {
@@ -60,7 +65,7 @@ export async function markOrderPaid(input: {
       ref: order.reference,
       description: `Book sale — ${order.book_title ?? "BookVerse book"}`,
       mode,
-      currency: order.currency,
+      currency: "NGN",
       lines: saleLines(order.author_id ?? "house", order.amount_kobo, order.author_share_kobo),
     });
 
@@ -76,7 +81,7 @@ export async function markOrderPaid(input: {
         userId: order.author_id,
         kind: "sale",
         title: "You made a sale",
-        body: `${order.book_title ?? "Your book"} sold for ₦${(order.amount_kobo / 100).toLocaleString("en-NG")}.`,
+        body: `${order.book_title ?? "Your book"} sold for ${formatMoney(order.amount_kobo, "NGN")}.`,
         href: `/dashboard/wallet`,
       });
     }

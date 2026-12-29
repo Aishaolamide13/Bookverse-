@@ -63,7 +63,7 @@ export default async function MyBooksPage() {
       ) : (
         <div className="stack" style={{ gap: 14 }}>
           {books.map((book) => (
-            <div key={book.id} className="card card-pad" style={{ display: "grid", gridTemplateColumns: "74px minmax(0,1fr) auto", gap: 18, alignItems: "center" }}>
+            <div key={book.id} className="card card-pad book-row" style={{ display: "grid", gridTemplateColumns: "92px minmax(0,1fr) auto", gap: 18, alignItems: "center" }}>
               <BookCover book={{ title: book.title, cover_file_id: book.cover_file_id, id: book.id }} size="sm" />
               <div style={{ minWidth: 0 }}>
                 <div className="row wrap" style={{ gap: 8 }}>
@@ -83,7 +83,7 @@ export default async function MyBooksPage() {
                   {!book.manuscript_file_id && <span style={{ color: "#933f31" }}>No manuscript</span>}
                 </div>
               </div>
-              <div className="row" style={{ gap: 6, alignItems: "flex-start" }}>
+              <div className="row book-row-actions" style={{ gap: 6, alignItems: "flex-start" }}>
                 <Link href={`/dashboard/books/${book.id}`} className="btn btn-ghost btn-sm">
                   <Icon name="edit" size={14} /> Edit
                 </Link>

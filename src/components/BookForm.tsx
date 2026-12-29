@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { upload } from "@vercel/blob/client";
 import { GENRES } from "@/lib/constants";
 import { Icon } from "./Icon";
 import { Mascot } from "./Mascot";
@@ -29,7 +30,55 @@ export type BookForForm = {
 const MAX_COVER = 5 * 1024 * 1024;
 const MAX_MANUSCRIPT = 25 * 1024 * 1024;
 
-export function BookForm({ book }: { book?: BookForForm }) {
+function sendBook(
+  url: string,
+  method: "POST" | "PATCH",
+  form: FormData,
+  onProgress: (percent: number) => void,
+): Promise<{ id?: string; slug?: string }> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, url);
+    xhr.timeout = 180_000;
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      let data: { error?: string; id?: string; slug?: string } = {};
+      try {
+        data = JSON.parse(xhr.responseText || "{}");
+      } catch {
+        data = {};
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        onProgress(100);
+        resolve(data);
+        return;
+      }
+      if (xhr.status === 413) {
+        reject(new Error("This file is too large for the server. Try a smaller manuscript, or host BookVerse somewhere without a small upload limit."));
+        return;
+      }
+      reject(new Error(data.error || `Could not save the book (error ${xhr.status}).`));
+    };
+    xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
+    xhr.ontimeout = () => reject(new Error("The upload took too long. Try again, or use a smaller manuscript."));
+    xhr.onabort = () => reject(new Error("The upload was cancelled."));
+    xhr.send(form);
+  });
+}
+
+export function BookForm({
+  book,
+  ownerId,
+  blobUploads = false,
+}: {
+  book?: BookForForm;
+  ownerId?: string;
+  blobUploads?: boolean;
+}) {
   const router = useRouter();
   const [title, setTitle] = useState(book?.title ?? "");
   const [subtitle, setSubtitle] = useState(book?.subtitle ?? "");
@@ -46,6 +95,7 @@ export function BookForm({ book }: { book?: BookForForm }) {
   const [coverPreview, setCoverPreview] = useState<string | null>(book?.cover_file_id ? `/api/files/${book.cover_file_id}` : null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
   const [saved, setSaved] = useState(false);
   const coverInput = useRef<HTMLInputElement>(null);
   const manuscriptInput = useRef<HTMLInputElement>(null);
@@ -71,6 +121,10 @@ export function BookForm({ book }: { book?: BookForForm }) {
       setError("Manuscript must be 25 MB or smaller.");
       return;
     }
+    if (!/\.(pdf|docx|doc|epub|txt|rtf)$/i.test(file.name)) {
+      setError("Manuscript must be a PDF, DOCX, DOC, EPUB, RTF or TXT file.");
+      return;
+    }
     setError("");
     setManuscriptFile(file);
   }
@@ -83,6 +137,7 @@ export function BookForm({ book }: { book?: BookForForm }) {
     if (description.trim().length < 30) return setError("Write at least 30 characters of description.");
     if (!isFree && (!price || Number(price) < 100)) return setError("Set a price of at least ₦100, or mark the book free.");
     setBusy(true);
+    setProgress(0);
     try {
       const form = new FormData();
       form.set("title", title);
@@ -96,20 +151,36 @@ export function BookForm({ book }: { book?: BookForForm }) {
       form.set("price", price || "0");
       form.set("samples", JSON.stringify(samples.filter((s) => s.content.trim())));
       if (coverFile) form.set("cover", coverFile);
-      if (manuscriptFile) form.set("manuscript", manuscriptFile);
+      if (manuscriptFile) {
+        // Large manuscripts go straight to private Blob, so a serverless
+        // function body limit cannot reject them.
+        if (blobUploads && ownerId && manuscriptFile.size > 3_500_000) {
+          setProgress(1);
+          const blob = await upload(
+            `manuscripts/${ownerId}/${Date.now().toString(36)}-${manuscriptFile.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-100)}`,
+            manuscriptFile,
+            {
+              access: "private",
+              handleUploadUrl: "/api/uploads/blob",
+              onUploadProgress: (event) => setProgress(Math.max(1, Math.round(event.percentage * 0.9))),
+            },
+          );
+          form.set("manuscript_pathname", blob.pathname);
+          form.set("manuscript_name", manuscriptFile.name);
+          form.set("manuscript_size", String(manuscriptFile.size));
+        } else {
+          form.set("manuscript", manuscriptFile);
+        }
+      }
 
-      const res = await fetch(book ? `/api/books/${book.id}` : "/api/books", {
-        method: book ? "PATCH" : "POST",
-        body: form,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not save the book.");
+      await sendBook(book ? `/api/books/${book.id}` : "/api/books", book ? "PATCH" : "POST", form, setProgress);
       setSaved(true);
       router.push("/dashboard/books");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the book.");
       setBusy(false);
+      setProgress(null);
     }
   }
 
@@ -146,7 +217,7 @@ export function BookForm({ book }: { book?: BookForForm }) {
           <div className="grid grid-2" style={{ gap: 14 }}>
             <div className="field">
               <label className="label" htmlFor="tags">Tags <span className="muted">(comma separated)</span></label>
-              <input id="tags" className="input" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="family, Lagos, literary" maxLength={200} />
+              <input id="tags" className="input" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="family, secrets, literary" maxLength={200} />
             </div>
             <div className="field">
               <label className="label" htmlFor="pages">Pages <span className="muted">(optional)</span></label>
@@ -208,12 +279,12 @@ export function BookForm({ book }: { book?: BookForForm }) {
           </div>
           {!isFree ? (
             <div className="field" style={{ maxWidth: 260 }}>
-              <label className="label" htmlFor="price">Price in Naira</label>
+              <label className="label" htmlFor="price">Your price</label>
               <div className="row">
                 <span style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>₦</span>
                 <input id="price" className="input" type="number" min={100} step="50" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="3500" />
               </div>
-              <span className="hint">Minimum ₦100. Authors receive 85% of each sale (test-mode ledger).</span>
+              <span className="hint">Authors receive 85% of each sale. Currency follows the payment account.</span>
             </div>
           ) : (
             <p className="small muted">Free books are open to every signed-in reader. You keep full rights.</p>
@@ -257,10 +328,22 @@ export function BookForm({ book }: { book?: BookForForm }) {
 
         {error && <div className="notice notice-bad">{error}</div>}
         {saved && <div className="notice notice-good">Saved. Taking you to your books…</div>}
+        {busy && progress !== null && (
+          <div className="card card-pad" style={{ padding: 14 }}>
+            <div className="spread" style={{ marginBottom: 7 }}>
+              <span className="small" style={{ fontWeight: 600 }}>
+                {progress < 100 ? "Uploading your files…" : "Saving your book…"}
+              </span>
+              <span className="tiny muted">{progress}%</span>
+            </div>
+            <div className="meter"><span style={{ width: `${Math.max(4, progress)}%` }} /></div>
+            <div className="tiny muted" style={{ marginTop: 7 }}>Keep this page open. Large manuscripts can take a minute.</div>
+          </div>
+        )}
         <button className="btn btn-lg btn-block" type="submit" disabled={busy}>
           {busy ? (
             <>
-              <Mascot size={20} mood="think" /> Saving…
+              <Mascot size={20} mood="think" /> {progress !== null && progress < 100 ? `Uploading ${progress}%` : "Saving…"}
             </>
           ) : (
             <>{book ? "Save changes" : "Save as draft"} <Icon name="check" size={16} /></>

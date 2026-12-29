@@ -1,6 +1,6 @@
 import { query, newId } from "@/lib/db";
 import { guard, handleError, json, ApiError, cleanText, optionalText, rateLimit } from "@/lib/http";
-import { storeFile } from "@/lib/uploads";
+import { storeBlobFile, storeFile } from "@/lib/uploads";
 import { parsePriceInput } from "@/lib/money";
 import { GENRES } from "@/lib/constants";
 
@@ -71,7 +71,18 @@ export async function POST(req: Request) {
       // validated below
     }
     const cover = coverEntry instanceof File && coverEntry.size > 0 ? await storeFile({ file: coverEntry, ownerId: user.id, kind: "cover" }) : null;
-    const manuscript = manuscriptEntry instanceof File && manuscriptEntry.size > 0 ? await storeFile({ file: manuscriptEntry, ownerId: user.id, kind: "manuscript" }) : null;
+    const blobPath = optionalText(form.get("manuscript_pathname"), 300);
+    const manuscript =
+      manuscriptEntry instanceof File && manuscriptEntry.size > 0
+        ? await storeFile({ file: manuscriptEntry, ownerId: user.id, kind: "manuscript" })
+        : blobPath
+          ? await storeBlobFile({
+              ownerId: user.id,
+              pathname: blobPath,
+              name: optionalText(form.get("manuscript_name"), 180) || "manuscript",
+              size: Number(form.get("manuscript_size") || 0),
+            })
+          : null;
 
     const id = newId();
     const slug = await uniqueSlug(title);

@@ -1,6 +1,6 @@
 import { query } from "@/lib/db";
 import { guard, handleError, json, ApiError, cleanText, optionalText, oneOf } from "@/lib/http";
-import { storeFile } from "@/lib/uploads";
+import { storeBlobFile, storeFile } from "@/lib/uploads";
 import { parsePriceInput } from "@/lib/money";
 import { GENRES } from "@/lib/constants";
 
@@ -95,6 +95,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (cover instanceof File && cover.size > 0) {
       const file = await storeFile({ file: cover, ownerId: user.id, kind: "cover" });
       if (file) set("cover_file_id", file.id);
+    }
+    const blobPath = form.get("manuscript_pathname");
+    if (typeof blobPath === "string" && blobPath.trim()) {
+      const file = await storeBlobFile({
+        ownerId: user.id,
+        pathname: blobPath,
+        name: typeof form.get("manuscript_name") === "string" ? String(form.get("manuscript_name")) : "manuscript",
+        size: Number(form.get("manuscript_size") || 0),
+      });
+      if (file) {
+        set("manuscript_file_id", file.id);
+        set("manuscript_name", file.name);
+      }
     }
     const manuscript = form.get("manuscript");
     if (manuscript instanceof File && manuscript.size > 0) {

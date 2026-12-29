@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Mascot } from "@/components/Mascot";
-import { formatMoney } from "@/lib/money";
+import { localPrice, type CurrencyCode } from "@/lib/currency";
 
 type Book = {
   id: string;
@@ -13,6 +13,7 @@ type Book = {
   authorName: string;
   isFree: boolean;
   priceKobo: number;
+  currency: CurrencyCode;
   pages: number;
   manuscriptFileId: string | null;
   manuscriptName: string;
@@ -161,7 +162,7 @@ export function ReaderClient({
                 <div className="serif" style={{ fontSize: 19, marginTop: 6 }}>Enjoying the sample?</div>
                 <p className="tiny muted" style={{ margin: "5px 0 10px" }}>Unlock the full manuscript and keep your place.</p>
                 <Link href={`/books/${book.slug}`} className="btn btn-sm btn-block">
-                  {book.isFree ? "Get this free book" : `Buy for ${formatMoney(book.priceKobo)}`}
+                  {book.isFree ? "Get this free book" : `Buy for ${localPrice(book.priceKobo, book.currency)}`}
                 </Link>
               </div>
             )}
@@ -225,7 +226,7 @@ export function ReaderClient({
                         This is the free sample. Buy the book once and read the whole manuscript, any time.
                       </p>
                       <Link href={`/books/${book.slug}`} className="btn">
-                        {book.isFree ? "Open this free book" : `Buy for ${formatMoney(book.priceKobo)}`} <Icon name="arrow" size={15} />
+                        {book.isFree ? "Open this free book" : `Buy for ${localPrice(book.priceKobo, book.currency)}`} <Icon name="arrow" size={15} />
                       </Link>
                     </div>
                   )}

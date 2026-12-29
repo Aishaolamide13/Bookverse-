@@ -1,5 +1,6 @@
 import { query } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { readPrivateBlob } from "@/lib/blob";
 import { hasBookAccess } from "@/lib/orders";
 
 export const runtime = "nodejs";
@@ -8,8 +9,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new Response("Not found", { status: 404 });
 
-  const files = await query<{ id: string; mime: string; name: string; kind: string; owner_id: string | null; data: Uint8Array | Buffer }>(
-    "select id, mime, name, kind, owner_id, data from files where id = $1",
+  const files = await query<{
+    id: string;
+    mime: string;
+    name: string;
+    kind: string;
+    owner_id: string | null;
+    data: Uint8Array | Buffer | null;
+    pathname: string | null;
+    storage: string;
+  }>(
+    "select id, mime, name, kind, owner_id, data, pathname, storage from files where id = $1",
     [id],
   );
   const file = files[0];
@@ -53,16 +63,34 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   if (!allowed) return new Response("You do not have access to this file.", { status: 403 });
 
-  const body = new Uint8Array(file.data);
   const disposition = file.kind === "manuscript" ? "attachment" : "inline";
-  const safeName = file.name.replace(/["\r\n]/g, "");
+  const safeName = file.name.replace(/["\\\r\n]/g, "").slice(0, 180);
+
+  if (file.storage === "blob" && file.pathname) {
+    const blob = await readPrivateBlob(file.pathname).catch(() => null);
+    if (!blob) return new Response("Not found", { status: 404 });
+    return new Response(blob.stream, {
+      headers: {
+        "Content-Type": file.mime,
+        "Content-Disposition": `${disposition}; filename="${safeName}"`,
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Cross-Origin-Resource-Policy": "same-origin",
+      },
+    });
+  }
+
+  const body = new Uint8Array(file.data ?? new Uint8Array());
   return new Response(body, {
     headers: {
       "Content-Type": file.mime,
       "Content-Length": String(body.byteLength),
       "Content-Disposition": `${disposition}; filename="${safeName}"`,
-      "Cache-Control": file.kind === "manuscript" ? "private, no-store" : "public, max-age=86400",
+      "Cache-Control": file.kind === "manuscript" ? "private, no-store" : "private, max-age=3600",
       "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Cross-Origin-Resource-Policy": "same-origin",
     },
   });
 }

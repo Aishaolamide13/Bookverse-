@@ -19,24 +19,32 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ClubPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const user = await getCurrentUser();
-  const clubs = await query<{ id: string; name: string; description: string; city: string; is_virtual: boolean; owner_id: string | null }>(
-    "select id, name, description, city, is_virtual, owner_id from clubs where slug = $1",
+  const clubs = await query<{ id: string; name: string; slug: string; description: string; city: string; is_virtual: boolean; owner_id: string | null }>(
+    "select id, name, slug, description, city, is_virtual, owner_id from clubs where slug = $1",
     [slug],
   );
   const club = clubs[0];
   if (!club) notFound();
 
-  const [members, posts, events, membership] = await Promise.all([
+  const membership = user
+    ? await query("select 1 from club_members where club_id = $1 and user_id = $2", [club.id, user.id])
+    : [];
+  const joined = membership.length > 0;
+
+  const [members, posts, events] = await Promise.all([
     query<{ user_id: string; name: string; avatar_file_id: string | null; primary_role: string }>(
       `select m.user_id, coalesce(u.pen_name, u.name) as name, u.avatar_file_id, u.primary_role
        from club_members m join users u on u.id = m.user_id where m.club_id = $1 order by m.joined_at limit 24`,
       [club.id],
     ),
-    query<{ id: string; body: string; created_at: string; name: string; avatar_file_id: string | null }>(
-      `select p.id, p.body, p.created_at, coalesce(u.pen_name, u.name) as name, u.avatar_file_id
-       from club_posts p join users u on u.id = p.user_id where p.club_id = $1 order by p.created_at desc limit 30`,
-      [club.id],
-    ),
+    // Club conversation is member-only. It is never fetched for guests or non-members.
+    joined
+      ? query<{ id: string; body: string; created_at: string; name: string; avatar_file_id: string | null }>(
+          `select p.id, p.body, p.created_at, coalesce(u.pen_name, u.name) as name, u.avatar_file_id
+           from club_posts p join users u on u.id = p.user_id where p.club_id = $1 order by p.created_at desc limit 30`,
+          [club.id],
+        )
+      : Promise.resolve([]),
     query<{ id: string; title: string; description: string; starts_at: string; location: string; going: number; is_going: boolean }>(
       `select e.id, e.title, e.description, e.starts_at, e.location,
          (select count(*) from club_event_rsvps r where r.event_id = e.id)::int as going,
@@ -44,11 +52,7 @@ export default async function ClubPage({ params }: { params: Promise<{ slug: str
        from club_events e where e.club_id = $1 order by e.starts_at asc`,
       [club.id, user?.id ?? "00000000-0000-0000-0000-000000000000"],
     ),
-    user
-      ? query("select 1 from club_members where club_id = $1 and user_id = $2", [club.id, user.id])
-      : Promise.resolve([]),
   ]);
-  const joined = membership.length > 0;
 
   return (
     <>
@@ -107,9 +111,18 @@ export default async function ClubPage({ params }: { params: Promise<{ slug: str
 
             <div className="card card-pad">
               <h2 style={{ fontSize: 23, marginBottom: 12 }}>The conversation</h2>
-              <ClubPostComposer clubId={club.id} canPost={joined} signedIn={Boolean(user)} />
+              {!joined ? (
+                <div className="notice">
+                  <Icon name="lock" size={16} />
+                  <div>
+                    <b>Members only.</b> Join the club to read the conversation and post your own notes.
+                    {!user && <> <Link href={`/login?next=/clubs/${club.slug}`} style={{ fontWeight: 700, textDecoration: "underline" }}>Sign in</Link> first.</>}
+                  </div>
+                </div>
+              ) : null}
+              {joined && <ClubPostComposer clubId={club.id} canPost signedIn={Boolean(user)} />}
               <div className="stack" style={{ gap: 14, marginTop: 20 }}>
-                {posts.length === 0 ? (
+                {!joined ? null : posts.length === 0 ? (
                   <EmptyState title="No posts yet." body="Be the first to start a thread: a current read, a line you loved, a question." mood="idle" />
                 ) : (
                   posts.map((post) => (

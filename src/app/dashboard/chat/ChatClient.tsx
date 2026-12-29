@@ -10,10 +10,10 @@ type Conversation = { id: string; title: string; created_at: string; updated_at:
 type Message = { id: string; role: "user" | "assistant"; content: string; created_at: string };
 
 const SUGGESTIONS = [
-  { icon: "sparkles" as const, label: "Book idea", prompt: "Give me five original book ideas for a Nigerian literary novel. Each idea needs a premise, a central conflict and a one-line hook." },
-  { icon: "text" as const, label: "Blurb", prompt: "Write a back-cover blurb for my novel set in Lagos about a family fighting over a house. Give me three versions: warm, tense and spare." },
+  { icon: "sparkles" as const, label: "Book idea", prompt: "Give me five original book ideas for a literary novel. Each idea needs a premise, a central conflict and a one-line hook." },
+  { icon: "text" as const, label: "Blurb", prompt: "Write a back-cover blurb for my novel about a family fighting over a house. Give me three versions: warm, tense and spare." },
   { icon: "users" as const, label: "Characters", prompt: "Help me build a cast of five characters for a family drama. Give each a want, a wound, a secret and a voice tic." },
-  { icon: "trend" as const, label: "Launch plan", prompt: "Make a 14-day Instagram and WhatsApp launch plan for my new novel, with hooks, captions, hashtags and posting times for Nigeria." },
+  { icon: "trend" as const, label: "Launch plan", prompt: "Make a 14-day launch plan for my new novel, with hooks, captions, hashtags and posting times for my readers." },
 ];
 
 function renderInline(text: string, key: number) {
@@ -188,7 +188,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
       });
       const data = await res.json();
       if (!res.ok) {
-        setError({ message: data.error || "Momo could not answer.", code: data.code, retryable: data.retryable });
+        setError({ message: data.error || "Mimo could not answer.", code: data.code, retryable: data.retryable });
         if (data.userMessage) {
           setMessages((current) => current.map((m) => (m.id === optimistic.id ? data.userMessage : m)));
         }
@@ -203,7 +203,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
       }
       void loadConversations();
     } catch (err) {
-      setError({ message: err instanceof Error ? err.message : "Momo could not answer.", retryable: true });
+      setError({ message: err instanceof Error ? err.message : "Mimo could not answer.", retryable: true });
     } finally {
       setSending(false);
     }
@@ -362,7 +362,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
                 <div className="serif" style={{ fontSize: 17, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {active?.title ?? "New chat"}
                 </div>
-                <div className="tiny muted">Momo · Gemini · saved to your account</div>
+                <div className="tiny muted">Mimo · Gemini · saved to your account</div>
               </div>
             )}
           </div>
@@ -440,7 +440,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
                     {message.role === "assistant" ? (
                       <div className="row" style={{ gap: 7, marginBottom: 6 }}>
                         <Mascot size={22} mood="happy" />
-                        <span className="tiny" style={{ fontWeight: 700, opacity: 0.7 }}>Momo</span>
+                        <span className="tiny" style={{ fontWeight: 700, opacity: 0.7 }}>Mimo</span>
                       </div>
                     ) : null}
                     {message.role === "assistant" ? <Markdownish text={message.content} /> : message.content}
@@ -470,7 +470,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
               {sending && (
                 <div className="chat-msg chat-ai row" style={{ gap: 10, alignItems: "center" }}>
                   <Mascot size={26} mood="think" />
-                  <span className="small muted">Momo is thinking…</span>
+                  <span className="small muted">Mimo is thinking…</span>
                 </div>
               )}
             </>
@@ -498,7 +498,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
               className="chat-input"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={configured ? "Ask about plot, characters, blurbs, publishing or marketing…" : "Configure GEMINI_API_KEY to chat with Momo…"}
+              placeholder={configured ? "Ask about plot, characters, blurbs, publishing or marketing…" : "Configure GEMINI_API_KEY to chat with Mimo…"}
               maxLength={8000}
               rows={1}
               disabled={sending}

@@ -32,7 +32,7 @@ export function PayButton({ orderId }: { orderId: string }) {
   return (
     <div className="stack" style={{ gap: 8 }}>
       <button className="btn btn-lg btn-block" onClick={pay} disabled={busy}>
-        {busy ? "Opening Paystack…" : "Continue to Secure Payment"}
+        {busy ? "Opening secure checkout…" : "Continue to secure payment"}
       </button>
       {error && <span className="error-text">{error}</span>}
     </div>

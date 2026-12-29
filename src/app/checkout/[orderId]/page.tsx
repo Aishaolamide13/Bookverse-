@@ -6,6 +6,7 @@ import { BookCover } from "@/components/BookCover";
 import { Icon } from "@/components/Icon";
 import { Mascot } from "@/components/Mascot";
 import { formatMoney } from "@/lib/money";
+import { isSupportedCurrency, paymentMethodsFor, type CurrencyCode } from "@/lib/currency";
 import { paystackConfig } from "@/lib/paystack";
 import { PayButton } from "./PayButton";
 
@@ -22,6 +23,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
     buyer_id: string;
     status: string;
     amount_kobo: number;
+    charge_amount_kobo: number | null;
     platform_fee_kobo: number;
     currency: string;
     payment_mode: string;
@@ -31,7 +33,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
     author_name: string | null;
     cover_file_id: string | null;
   }>(
-    `select o.id, o.buyer_id, o.status, o.amount_kobo, o.platform_fee_kobo, o.currency, o.payment_mode, o.book_id,
+    `select o.id, o.buyer_id, o.status, o.amount_kobo, o.charge_amount_kobo, o.platform_fee_kobo, o.currency, o.payment_mode, o.book_id,
        b.title, b.slug, b.cover_file_id, coalesce(u.pen_name, u.name) as author_name
      from orders o left join books b on b.id = o.book_id left join users u on u.id = b.author_id
      where o.id = $1`,
@@ -43,7 +45,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
   if (order.status === "paid") redirect("/dashboard/library");
 
   const config = paystackConfig();
-  const total = order.amount_kobo;
+  const total = order.charge_amount_kobo ?? order.amount_kobo;
+  const currency: CurrencyCode = isSupportedCurrency(order.currency) ? order.currency : "NGN";
+  const methods = paymentMethodsFor(currency);
 
   return (
     <main style={{ minHeight: "100vh", padding: "30px 0 60px" }}>
@@ -79,7 +83,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
             <div className="stack" style={{ gap: 9 }}>
               <div className="spread small"><span className="muted">Quantity</span><span>1</span></div>
               <div className="spread small"><span className="muted">Subtotal</span><span>{formatMoney(total, order.currency)}</span></div>
-              <div className="spread small"><span className="muted">BookVerse service fee</span><span>₦0</span></div>
+              <div className="spread small"><span className="muted">BookVerse service fee</span><span>{formatMoney(0, order.currency)}</span></div>
               <div className="spread" style={{ marginTop: 4 }}>
                 <span style={{ fontWeight: 700 }}>Total</span>
                 <span className="serif" style={{ fontSize: 26 }}>{formatMoney(total, order.currency)}</span>
@@ -102,13 +106,22 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
                   {config.mode === "test" ? "Sandbox / test mode" : "Live"}
                 </span>
               </div>
-              <div className="row" style={{ gap: 12, border: "1px solid var(--line)", borderRadius: 14, padding: 14, background: "#fffdf8" }}>
-                <div className="ledger-icon" style={{ background: "#e9f0f7", color: "#31506e" }}>
-                  <Icon name="shield" size={18} />
+              <div className="stack" style={{ gap: 8 }}>
+                <div className="row" style={{ gap: 12, border: "1px solid var(--line)", borderRadius: 14, padding: 14, background: "#fffdf8" }}>
+                  <div className="ledger-icon" style={{ background: "#e9f0f7", color: "#31506e" }}>
+                    <Icon name="shield" size={18} />
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 14 }}>Paystack · charged in {currency}</div>
+                    <div className="tiny muted">
+                      {methods.map((m) => m.label).join(" · ")}
+                    </div>
+                  </div>
                 </div>
-                <div>
-                  <div style={{ fontWeight: 600, fontSize: 14 }}>Paystack</div>
-                  <div className="tiny muted">Card, bank transfer, USSD and more. Hosted by Paystack.</div>
+                <div className="row wrap" style={{ gap: 6 }}>
+                  {methods.map((m) => (
+                    <span key={m.id} className="tag tag-plain" title={m.note}>{m.label}</span>
+                  ))}
                 </div>
               </div>
 

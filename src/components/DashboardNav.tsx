@@ -35,7 +35,7 @@ export function RailNav({
   ];
   const connect: NavLink[] = [
     { href: "/dashboard/messages", label: "Messages", icon: "mail", count: messages },
-    { href: "/dashboard/chat", label: "Momo assistant", icon: "sparkles" },
+    { href: "/dashboard/chat", label: "Mimo assistant", icon: "sparkles" },
     { href: "/dashboard/notifications", label: "Notifications", icon: "bell", count: unread },
   ];
 
@@ -104,8 +104,8 @@ export function RailNav({
       </div>
 
       <div className="rail-foot">
-        <Mascot size={54} mood="wave" />
-        <div className="momo-bubble" style={{ fontSize: 11.5, padding: "8px 11px", lineHeight: 1.4 }}>
+        <Mascot size={58} mood="wave" />
+        <div className="mimo-bubble" style={{ fontSize: 11.5, padding: "8px 11px", lineHeight: 1.4 }}>
           Need a hand with your next chapter?
         </div>
       </div>
@@ -138,7 +138,7 @@ export function MobileDock() {
     { href: "/dashboard", label: "Home", icon: "compass", exact: true },
     { href: "/discover", label: "Discover", icon: "search" },
     { href: "/dashboard/studio", label: "Studio", icon: "studio" },
-    { href: "/dashboard/chat", label: "Momo", icon: "sparkles" },
+    { href: "/dashboard/chat", label: "Mimo", icon: "sparkles" },
     { href: "/dashboard/wallet", label: "Wallet", icon: "wallet" },
   ];
   return (

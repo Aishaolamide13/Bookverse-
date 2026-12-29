@@ -1,6 +1,7 @@
 import { query } from "@/lib/db";
 import { guard, handleError, json, ApiError } from "@/lib/http";
 import { appUrl, initializeTransaction, paystackConfig, PaystackError } from "@/lib/paystack";
+import { isSupportedCurrency, paystackChannelsFor } from "@/lib/currency";
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -11,10 +12,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       buyer_id: string;
       reference: string;
       amount_kobo: number;
+      charge_amount_kobo: number | null;
+      currency: string;
       status: string;
       book_title: string | null;
     }>(
-      `select o.id, o.buyer_id, o.reference, o.amount_kobo, o.status, b.title as book_title
+      `select o.id, o.buyer_id, o.reference, o.amount_kobo, o.charge_amount_kobo, o.currency, o.status, b.title as book_title
        from orders o left join books b on b.id = o.book_id where o.id = $1`,
       [id],
     );
@@ -37,9 +40,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       );
     }
 
+    const currency = isSupportedCurrency(order.currency) ? order.currency : "NGN";
     const init = await initializeTransaction({
       email: user.email,
-      amountKobo: order.amount_kobo,
+      amountKobo: order.charge_amount_kobo ?? order.amount_kobo,
+      currency,
+      channels: paystackChannelsFor(currency),
       reference: order.reference,
       callbackUrl: `${appUrl()}/checkout/callback`,
       metadata: {

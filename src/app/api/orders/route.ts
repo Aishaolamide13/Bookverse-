@@ -1,6 +1,8 @@
 import { newId, query } from "@/lib/db";
 import { guard, handleError, json, ApiError, oneOf } from "@/lib/http";
 import { splitSale } from "@/lib/money";
+import { convertFromNgnKobo } from "@/lib/currency";
+import { viewerCurrency } from "@/lib/geo";
 import { paystackConfig } from "@/lib/paystack";
 
 export async function POST(req: Request) {
@@ -28,14 +30,27 @@ export async function POST(req: Request) {
     if (book.is_free || book.price_kobo === 0) throw new ApiError("This book is free. Open it from Discover.");
 
     const split = splitSale(book.price_kobo);
+    const currency = await viewerCurrency();
+    const chargeAmountKobo = convertFromNgnKobo(split.amountKobo, currency);
     const id = newId();
     const reference = `bv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     await query(
-      `insert into orders (id, buyer_id, book_id, reference, amount_kobo, author_share_kobo, platform_fee_kobo, status, payment_mode)
-       values ($1,$2,$3,$4,$5,$6,$7,'pending',$8)`,
-      [id, user.id, book.id, reference, split.amountKobo, split.authorShareKobo, split.platformFeeKobo, paystackConfig().mode],
+      `insert into orders (id, buyer_id, book_id, reference, amount_kobo, charge_amount_kobo, author_share_kobo, platform_fee_kobo, currency, status, payment_mode)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'pending',$10)`,
+      [
+        id,
+        user.id,
+        book.id,
+        reference,
+        split.amountKobo,
+        chargeAmountKobo,
+        split.authorShareKobo,
+        split.platformFeeKobo,
+        currency,
+        paystackConfig().mode,
+      ],
     );
-    return json({ ok: true, orderId: id }, 201);
+    return json({ ok: true, orderId: id, currency, chargeAmountKobo }, 201);
   } catch (error) {
     return handleError(error);
   }

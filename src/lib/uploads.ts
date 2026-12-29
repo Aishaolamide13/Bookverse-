@@ -5,6 +5,20 @@ export const MAX_COVER_BYTES = 5 * 1024 * 1024;
 export const MAX_MANUSCRIPT_BYTES = 25 * 1024 * 1024;
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const IMAGE_MIME: Record<string, string> = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+const DOC_MIME: Record<string, string> = {
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  doc: "application/msword",
+  epub: "application/epub+zip",
+  txt: "text/plain",
+  rtf: "application/rtf",
+};
 const DOC_TYPES: Record<string, string> = {
   "application/pdf": "pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "docx",
@@ -29,6 +43,50 @@ function extension(name: string): string {
   return name.split(".").pop()?.toLowerCase() ?? "";
 }
 
+/**
+ * True only for a manuscript path directly inside this owner's folder.
+ * One path segment, no `..`, and an allowed document extension: a token for
+ * `manuscripts/<me>/../<someone-else>/x.pdf` must never be issued.
+ */
+export function manuscriptPathAllowed(ownerId: string, pathname: string): boolean {
+  const prefix = `manuscripts/${ownerId}/`;
+  const path = (pathname || "").trim();
+  if (!ownerId || !path.startsWith(prefix)) return false;
+  const rest = path.slice(prefix.length);
+  if (!rest || rest.includes("/") || rest.includes("..")) return false;
+  return Boolean(DOC_MIME[extension(rest)]);
+}
+
+/**
+ * Record a manuscript that the browser already uploaded to private Blob.
+ * The pathname must sit under this owner's folder, so one author cannot claim
+ * another author's file.
+ */
+export async function storeBlobFile(input: {
+  ownerId: string;
+  pathname: string;
+  name: string;
+  size: number;
+}): Promise<{ id: string; name: string; mime: string; size: number }> {
+  const pathname = input.pathname.trim();
+  if (!manuscriptPathAllowed(input.ownerId, pathname)) {
+    throw new ApiError("That upload does not belong to your account.", 403);
+  }
+  const ext = extension(input.name || pathname);
+  const mime = DOC_MIME[ext];
+  if (!mime) throw new ApiError("The manuscript must be a PDF, DOCX, DOC, EPUB, RTF or TXT file.");
+  const size = Math.max(0, Math.round(Number(input.size) || 0));
+  if (size === 0) throw new ApiError("The uploaded manuscript is empty.");
+  if (size > MAX_MANUSCRIPT_BYTES) throw new ApiError("The manuscript is too large. Limit: 25 MB.", 413);
+
+  const id = newId();
+  await query(
+    "insert into files (id, owner_id, name, mime, size, kind, pathname, storage) values ($1,$2,$3,$4,$5,'manuscript',$6,'blob')",
+    [id, input.ownerId, (input.name || "manuscript").slice(0, 180), mime, size, pathname],
+  );
+  return { id, name: input.name || "manuscript", mime, size };
+}
+
 export async function storeFile(input: {
   file: File;
   ownerId: string;
@@ -46,23 +104,29 @@ export async function storeFile(input: {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const sig = magic(bytes);
   const ext = extension(file.name);
-  const mime = file.type || "application/octet-stream";
+  const declared = file.type || "application/octet-stream";
+  let storedMime = declared;
 
   if (kind === "cover" || kind === "avatar" || kind === "studio") {
-    if (!IMAGE_TYPES.includes(mime) || !["jpg", "png", "webp", "gif"].includes(sig)) {
+    if (!IMAGE_TYPES.includes(declared) || !IMAGE_MIME[sig]) {
       throw new ApiError("The cover must be a JPG, PNG, WebP or GIF image.");
     }
+    storedMime = IMAGE_MIME[sig];
   } else {
-    const allowed = DOC_TYPES[mime] ?? (["pdf", "docx", "epub", "doc", "txt", "rtf"].includes(ext) ? ext : "");
-    if (!allowed) throw new ApiError("The manuscript must be a PDF, DOCX, DOC, EPUB, RTF or TXT file.");
+    if (!["pdf", "docx", "doc", "epub", "txt", "rtf"].includes(ext)) {
+      throw new ApiError("The manuscript must be a PDF, DOCX, DOC, EPUB, RTF or TXT file.");
+    }
+    if (IMAGE_MIME[sig]) throw new ApiError("That looks like an image, not a manuscript.");
     if (sig === "zip" && !["docx", "epub"].includes(ext)) throw new ApiError("That ZIP file is not a DOCX or EPUB manuscript.");
     if (sig === "other" && !["txt", "rtf", "doc"].includes(ext)) throw new ApiError("That file does not look like a document.");
+    storedMime = DOC_MIME[ext] ?? "application/octet-stream";
+    if (!DOC_TYPES[storedMime] && ext !== "rtf") storedMime = "application/octet-stream";
   }
 
   const id = newId();
   await query(
     "insert into files (id, owner_id, name, mime, size, kind, data) values ($1,$2,$3,$4,$5,$6,$7)",
-    [id, ownerId, file.name.slice(0, 180), kind === "manuscript" ? file.type || "application/octet-stream" : mime, file.size, kind, Buffer.from(bytes)],
+    [id, ownerId, file.name.slice(0, 180), storedMime, file.size, kind, Buffer.from(bytes)],
   );
-  return { id, name: file.name, mime, size: file.size };
+  return { id, name: file.name, mime: storedMime, size: file.size };
 }

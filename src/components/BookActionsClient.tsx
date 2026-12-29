@@ -39,7 +39,7 @@ export function BuyButton({ bookId, price, alreadyOwned }: { bookId: string; pri
         <Icon name="arrow" size={16} />
       </button>
       {error && <span className="error-text">{error}</span>}
-      <span className="tiny muted center">Secure checkout by Paystack · Naira pricing</span>
+      <span className="tiny muted center">Secure hosted checkout · card details never touch BookVerse</span>
     </div>
   );
 }

@@ -68,17 +68,17 @@ export function generateCampaign(input: {
 
   const personas = [
     {
-      name: "The Lagos book-club reader",
+      name: "The book-club reader",
       age: "27–40",
-      location: "Lagos, Abuja, Port Harcourt",
+      location: "Online and in local reading rooms",
       interests: ["literary fiction", "book clubs", "brunch", "bookstagram"],
-      pains: ["Too many unread books", "Wants stories that feel Nigerian", "Mistrusts hype"],
-      places: ["Instagram", "WhatsApp groups", "Book clubs", "BookVerse clubs"],
+      pains: ["Too many unread books", "Wants stories that feel true", "Mistrusts hype"],
+      places: ["Instagram", "Book clubs", "Newsletter", "BookVerse reading rooms"],
     },
     {
       name: "The quiet night reader",
       age: "22–45",
-      location: "Nigeria and the diaspora",
+      location: "Everywhere, usually with one light on",
       interests: [genre, "slow evenings", "libraries", "audio books"],
       pains: ["Needs a book that holds attention", "Buys on impulse and forgets", "Wants a sample first"],
       places: ["Instagram Reels", "TikTok", "Newsletter", "BookVerse Discover"],
@@ -86,10 +86,10 @@ export function generateCampaign(input: {
     {
       name: "The gift buyer",
       age: "30–55",
-      location: "Lagos, Ibadan, London, Houston",
-      interests: ["gifting", "African literature", "signed editions"],
+      location: "Any city with a bookshop",
+      interests: ["gifting", "literary fiction", "signed editions"],
       pains: ["Wants a meaningful gift fast", "Unsure what is age-appropriate", "Needs delivery certainty"],
-      places: ["WhatsApp status", "Facebook", "Instagram", "Church and office groups"],
+      places: ["WhatsApp status", "Facebook", "Instagram", "Workplace and community groups"],
     },
   ];
 
@@ -99,7 +99,7 @@ export function generateCampaign(input: {
     `Some books are read. ${book} is inherited.`,
     `${book} is the book you pass to the friend who never borrows gently.`,
     `If you cried at the last page of your last favourite book, this one is for you.`,
-    `A ${genre.toLowerCase()} story set where the harmattan meets the sea.`,
+    `A ${genre.toLowerCase()} story with weather you can feel on the page.`,
   ];
 
   const captions = [
@@ -179,7 +179,7 @@ export function generateCampaign(input: {
       title: `${phase === "tease" ? "Tease" : phase === "launch" ? "Launch" : "Sustain"} · ${dayHooks[i % 3].split(".")[0]}`,
       hook: dayHooks[i % 3],
       caption: `${caption}${i % 4 === 0 ? " Sample chapter free on BookVerse." : ""}`,
-      hashtags: [`#${book.replace(/[^a-zA-Z0-9]/g, "")}`, "#NigerianStories", "#BookVerseNG", `#${genre.replace(/\s+/g, "")}`, "#NaijaWriters"].slice(0, 4),
+      hashtags: [`#${book.replace(/[^a-zA-Z0-9]/g, "")}`, "#BookVerse", "#BookLovers", `#${genre.replace(/\s+/g, "")}`, "#NewBookRelease"].slice(0, 4),
       cta: phase === "tease" ? "Turn on notifications" : i % 3 === 0 ? "Read the free sample" : "Buy or read on BookVerse",
       visual: pick(visuals, seed, i + 2),
     });
@@ -196,15 +196,14 @@ export function generateCampaign(input: {
 
   const hashtagPool = [
     `#${book.replace(/[^a-zA-Z0-9]/g, "")}`,
-    "#NigerianBooks",
     "#BookVerse",
-    "#NaijaReads",
-    "#AfricanLiterature",
-    "#BookstagramNigeria",
+    "#BookLovers",
     "#NewBookRelease",
     "#AuthorLife",
-    "#LagosBookClub",
-    "#ReadMoreNaija",
+    "#Bookstagram",
+    "#ReadingCommunity",
+    "#BookClub",
+    "#WhatToRead",
   ];
 
   return {
@@ -229,7 +228,7 @@ export function generateCampaign(input: {
       {
         subject: `Today is the day — ${book} is out`,
         preheader: `Read the first page, then decide.`,
-        body: `Reader,\n\nIt is here. ${book} is live on BookVerse and on shelves this weekend.\n\nRead the free sample: {SAMPLE_LINK}\nOrder a signed copy: {ORDER_LINK}\n\nLaunch week price: ${input.price ? `₦${input.price}` : "₦5,000"} for the paperback. On Friday, it returns to full price.\n\nThank you for reading. Truly.\n${author}`,
+        body: `Reader,\n\nIt is here. ${book} is live on BookVerse and on shelves this weekend.\n\nRead the free sample: {SAMPLE_LINK}\nOrder a signed copy: {ORDER_LINK}\n\nLaunch week price: ${input.price ? input.price : "the launch price"} for the paperback. On Friday, it returns to full price.\n\nThank you for reading. Truly.\n${author}`,
       },
       {
         subject: `The chapter readers keep messaging me about`,
@@ -243,7 +242,7 @@ export function generateCampaign(input: {
       `Run a "cast the film" thread and quote the best reply.`,
       `Offer 10 signed copies to the first 10 reader reviews on BookVerse.`,
       `Host a 30-minute live reading on Instagram, save it, then cut it into three clips.`,
-      `Pair with a Nigerian book club for a buddy read; gift two copies.`,
+      `Pair with a local book club for a buddy read; gift two copies.`,
       `Create a Spotify-style reading playlist and share it with the quote tiles.`,
     ],
     assets: [
@@ -254,7 +253,7 @@ export function generateCampaign(input: {
       `Email header 1200×400 in cream and brown`,
       `Print flyer A5 for the event table`,
     ],
-    notes: `Keep every claim true. Only count readers and sales you can verify. Post at 7–9pm WAT when Nigerian book readers are active. Batch the week's visuals in the Studio, then schedule.`,
+    notes: `Keep every claim true. Only count readers and sales you can verify. Post at 7–9pm in your readers' local evening, when they are most likely to read. Batch the week's visuals in the Studio, then schedule.`,
   };
 }
 

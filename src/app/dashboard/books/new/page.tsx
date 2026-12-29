@@ -1,11 +1,16 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { BookForm } from "@/components/BookForm";
 import { Mascot } from "@/components/Mascot";
 import { Icon } from "@/components/Icon";
+import { getCurrentUser } from "@/lib/auth";
+import { blobConfigured } from "@/lib/blob";
 
 export const metadata = { title: "New book" };
 
-export default function NewBookPage() {
+export default async function NewBookPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login?next=/dashboard/books/new");
   return (
     <>
       <div className="main-head">
@@ -22,7 +27,7 @@ export default function NewBookPage() {
           <b>Take your time.</b> BookVerse checks the file type and size, keeps drafts private, and never publishes without your word.
         </div>
       </div>
-      <BookForm />
+      <BookForm ownerId={user.id} blobUploads={blobConfigured()} />
     </>
   );
 }

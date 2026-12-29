@@ -1,12 +1,12 @@
 import { query } from "@/lib/db";
-import { guard, handleError, json, ApiError } from "@/lib/http";
+import { guard, handleError, json, ApiError, readJson } from "@/lib/http";
 import { verifyTransaction, PaystackError } from "@/lib/paystack";
 import { markOrderPaid } from "@/lib/orders";
 
 export async function POST(req: Request) {
   try {
     const user = await guard(req, "payment-verify", 20, 600);
-    const body = (await req.json().catch(() => ({}))) as { reference?: string };
+    const body = await readJson<{ reference?: string }>(req);
     const reference = String(body.reference ?? "").trim();
     if (!reference || reference.length > 100) throw new ApiError("A payment reference is required.");
 

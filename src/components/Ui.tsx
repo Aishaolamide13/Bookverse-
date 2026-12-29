@@ -139,8 +139,8 @@ export function SectionHead({
   action?: ReactNode;
 }) {
   return (
-    <div className="spread" style={{ alignItems: "flex-end", marginBottom: 26 }}>
-      <div style={{ maxWidth: 620 }}>
+    <div className="spread wrap" style={{ alignItems: "flex-end", marginBottom: 26 }}>
+      <div style={{ maxWidth: 620, minWidth: 0 }}>
         {eyebrow && <div className="eyebrow" style={{ marginBottom: 10 }}>{eyebrow}</div>}
         <h2 style={{ fontSize: "clamp(28px, 3.4vw, 40px)" }}>{title}</h2>
         {body && <p className="muted" style={{ marginTop: 10, fontSize: 15.5 }}>{body}</p>}

@@ -19,7 +19,7 @@ export default async function CallbackPage({ searchParams }: { searchParams: Pro
 
   let state: "success" | "pending" | "failed" | "missing" = "missing";
   let message = "";
-  let order: { id: string; title: string | null; slug: string | null; amount_kobo: number; status: string; payment_mode: string } | null = null;
+  let order: { id: string; title: string | null; slug: string | null; amount_kobo: number; charge_amount_kobo: number | null; currency: string; status: string; payment_mode: string } | null = null;
 
   if (reference) {
     const rows = await query<{
@@ -27,11 +27,13 @@ export default async function CallbackPage({ searchParams }: { searchParams: Pro
       buyer_id: string;
       status: string;
       amount_kobo: number;
+      charge_amount_kobo: number | null;
+      currency: string;
       payment_mode: string;
       title: string | null;
       slug: string | null;
     }>(
-      `select o.id, o.buyer_id, o.status, o.amount_kobo, o.payment_mode, b.title, b.slug
+      `select o.id, o.buyer_id, o.status, o.amount_kobo, o.charge_amount_kobo, o.currency, o.payment_mode, b.title, b.slug
        from orders o left join books b on b.id = o.book_id where o.reference = $1`,
       [reference],
     );
@@ -115,7 +117,7 @@ export default async function CallbackPage({ searchParams }: { searchParams: Pro
             <div className="spread">
               <div>
                 <div style={{ fontWeight: 600 }}>{order.title ?? "Your book"}</div>
-                <div className="tiny muted">Order confirmed · {formatMoney(order.amount_kobo)}</div>
+                <div className="tiny muted">Order confirmed · {formatMoney(order.charge_amount_kobo ?? order.amount_kobo, order.currency)}</div>
               </div>
               <span className="tag tag-good"><Icon name="check" size={12} /> Paid</span>
             </div>

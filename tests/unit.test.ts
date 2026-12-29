@@ -6,6 +6,12 @@ import { generateCampaign, campaignToText } from "../src/lib/campaign";
 import { TEMPLATES, emptyDesign } from "../src/lib/studio";
 import { splitStatements } from "../src/lib/db";
 import { verifyWebhookSignature } from "../src/lib/paystack";
+import {
+  convertFromNgnKobo,
+  currencyForCountry,
+  localPrice,
+  paystackChannelsFor,
+} from "../src/lib/currency";
 
 describe("money", () => {
   it("formats Naira without hiding kobo fractions", () => {
@@ -28,6 +34,38 @@ describe("money", () => {
     }
     const sale = splitSale(10000);
     expect(sale).toEqual({ amountKobo: 10000, platformFeeKobo: 1500, authorShareKobo: 8500 });
+  });
+});
+
+describe("multi-currency pricing", () => {
+  it("picks the currency Paystack charges in that country", () => {
+    expect(currencyForCountry("NG")).toBe("NGN");
+    expect(currencyForCountry("gh")).toBe("GHS");
+    expect(currencyForCountry("ZA")).toBe("ZAR");
+    expect(currencyForCountry("KE")).toBe("KES");
+    expect(currencyForCountry("US")).toBe("USD");
+    expect(currencyForCountry("GB")).toBe("USD");
+    expect(currencyForCountry("")).toBe("USD");
+  });
+
+  it("keeps Naira prices exact and converts the rest to whole local units", () => {
+    expect(convertFromNgnKobo(450000, "NGN")).toBe(450000);
+    expect(convertFromNgnKobo(0, "USD")).toBe(0);
+    for (const currency of ["USD", "GHS", "ZAR", "KES"] as const) {
+      const converted = convertFromNgnKobo(450000, currency);
+      expect(converted % 100).toBe(0);
+      expect(converted).toBeGreaterThanOrEqual(100);
+    }
+    expect(convertFromNgnKobo(450000, "USD")).toBe(300); // 4500 Naira / 1600 = $3
+    expect(localPrice(450000, "USD")).toContain("3");
+  });
+
+  it("opens card, OPay and transfer channels for Nigeria only", () => {
+    const ngn = paystackChannelsFor("NGN");
+    expect(ngn).toContain("card");
+    expect(ngn).toContain("bank_transfer");
+    expect(ngn).toContain("ussd");
+    expect(paystackChannelsFor("USD")).toEqual(["card"]);
   });
 });
 

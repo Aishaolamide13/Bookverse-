@@ -21,6 +21,8 @@ export function appUrl(): string {
 type InitInput = {
   email: string;
   amountKobo: number;
+  currency?: string;
+  channels?: string[];
   reference: string;
   callbackUrl: string;
   metadata?: Record<string, unknown>;
@@ -39,7 +41,8 @@ export async function initializeTransaction(input: InitInput) {
     body: JSON.stringify({
       email: input.email,
       amount: input.amountKobo,
-      currency: "NGN",
+      currency: input.currency || "NGN",
+      ...(input.channels?.length ? { channels: input.channels } : {}),
       reference: input.reference,
       callback_url: input.callbackUrl,
       metadata: input.metadata ?? {},

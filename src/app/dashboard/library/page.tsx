@@ -5,7 +5,8 @@ import { query } from "@/lib/db";
 import { BookCover } from "@/components/BookCover";
 import { Icon } from "@/components/Icon";
 import { EmptyState } from "@/components/Ui";
-import { formatMoney } from "@/lib/money";
+import { localPrice } from "@/lib/currency";
+import { viewerCurrency } from "@/lib/geo";
 
 export const metadata = { title: "My library" };
 export const dynamic = "force-dynamic";
@@ -27,6 +28,7 @@ type LibraryBook = {
 export default async function LibraryPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  const currency = await viewerCurrency();
 
   const purchased = await query<LibraryBook>(
     `select b.id, b.title, b.slug, b.cover_file_id, coalesce(u.pen_name, u.name) as author_name,
@@ -136,7 +138,7 @@ export default async function LibraryPage() {
                       <Link href={`/books/${book.slug}`} className="serif" style={{ fontSize: 18 }}>{book.title}</Link>
                       <div className="tiny muted">{book.author_name}</div>
                       <div className="row" style={{ marginTop: 8, gap: 6, flexWrap: "wrap" }}>
-                        <span className="tag" style={{ fontSize: 10.5 }}>{book.is_free ? "Free" : formatMoney(book.price_kobo)}</span>
+                        <span className="tag" style={{ fontSize: 10.5 }}>{book.is_free ? "Free" : localPrice(book.price_kobo, currency)}</span>
                         <Link href={`/books/${book.slug}`} className="btn btn-sm btn-ghost" style={{ padding: "4px 10px", fontSize: 11.5 }}>View</Link>
                       </div>
                     </div>

@@ -5,7 +5,8 @@ import { Icon } from "@/components/Icon";
 import { EmptyState, Pagination, SectionHead, Stars } from "@/components/Ui";
 import { listPublishedBooks, type PublicBook } from "@/lib/catalog";
 import { GENRES } from "@/lib/constants";
-import { formatMoney } from "@/lib/money";
+import { localPrice } from "@/lib/currency";
+import { viewerCurrency } from "@/lib/geo";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Discover books" };
@@ -16,6 +17,7 @@ export default async function DiscoverPage({
   searchParams: Promise<{ q?: string; genre?: string; sort?: string; page?: string; free?: string }>;
 }) {
   const sp = await searchParams;
+  const currency = await viewerCurrency();
   const page = Math.max(1, Number(sp.page) || 1);
   let result: { books: PublicBook[]; total: number; pages: number } = { books: [], total: 0, pages: 1 };
   try {
@@ -38,7 +40,7 @@ export default async function DiscoverPage({
         <SectionHead
           eyebrow="The shelf"
           title="Find a story that stays."
-          body="Search by title, author, tag or genre. Every paid book has a free sample before you spend a naira."
+          body="Search by title, author, tag or genre. Every paid book has a free sample before you pay."
         />
 
         <form className="card card-pad" action="/discover" method="get" style={{ marginBottom: 26 }}>
@@ -101,7 +103,7 @@ export default async function DiscoverPage({
                   <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                     <div className="shelf-title">{book.title}</div>
                     <span className="tag" style={{ padding: "3px 9px", fontSize: 10.5, flex: "none" }}>
-                      {book.is_free ? "Free" : formatMoney(book.price_kobo)}
+                      {book.is_free ? "Free" : localPrice(book.price_kobo, currency)}
                     </span>
                   </div>
                   <div className="shelf-author">by {book.author_name}</div>
