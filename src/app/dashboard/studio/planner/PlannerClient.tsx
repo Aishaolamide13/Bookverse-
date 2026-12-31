@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Mascot } from "@/components/Mascot";
 import { campaignToText, generateCampaign, type CampaignData } from "@/lib/campaign";
 import { relativeTime } from "@/lib/money";
+import { buildPlannerPdf, dayPhase, pdfFileName } from "@/lib/exportPlanner";
 
 type Book = { id: string; title: string; genre: string; price: string };
 type Saved = { id: string; title: string; data: CampaignData; updated_at: string; book_id: string | null };
@@ -32,6 +33,9 @@ export function PlannerClient({ authorName, books, saved }: { authorName: string
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [dirty, setDirty] = useState(false);
+  const [calView, setCalView] = useState<"carousel" | "table">("carousel");
+  const [calIndex, setCalIndex] = useState(0);
+  const carouselRef = useRef<HTMLDivElement>(null);
 
   const book = useMemo(() => books.find((b) => b.id === bookId), [books, bookId]);
   const bookTitle = customTitle.trim() || book?.title || "Your book";
@@ -142,6 +146,37 @@ export function PlannerClient({ authorName, books, saved }: { authorName: string
     }
   }
 
+  function goDay(index: number) {
+    if (!campaign) return;
+    const next = Math.max(0, Math.min(campaign.calendar.length - 1, index));
+    setCalIndex(next);
+    const node = carouselRef.current?.children[next] as HTMLElement | undefined;
+    node?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }
+
+  function selectDay(index: number) {
+    setCalIndex(index);
+  }
+
+  function calendarPdf() {
+    if (!campaign) return null;
+    return buildPlannerPdf(campaign, title || `${bookTitle} campaign`, bookTitle);
+  }
+
+  function viewPdf() {
+    const doc = calendarPdf();
+    if (!doc) return;
+    const url = doc.output("bloburl") as unknown as string;
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  function downloadPdf() {
+    const doc = calendarPdf();
+    if (!doc) return;
+    doc.save(pdfFileName(title || bookTitle));
+    setNote("Calendar PDF downloaded.");
+  }
+
   function exportText() {
     if (!campaign) return;
     const blob = new Blob([campaignToText(campaign, bookTitle)], { type: "text/plain;charset=utf-8" });
@@ -161,7 +196,7 @@ export function PlannerClient({ authorName, books, saved }: { authorName: string
           <h1>Marketing planner</h1>
           <p className="muted" style={{ marginTop: 6 }}>A full, editable campaign — reader profile, angles, calendar, emails and launch beats.</p>
         </div>
-        <span className="tag"><Icon name="sparkles" size={12} /> Campaign engine · no AI key needed</span>
+        <span className="tag"><Icon name="sparkles" size={12} /> Works without any setup</span>
       </div>
 
       <div className="grid" style={{ gridTemplateColumns: "minmax(0,1fr) 280px", gap: 18, alignItems: "start" }}>
@@ -305,27 +340,119 @@ export function PlannerClient({ authorName, books, saved }: { authorName: string
 
               {tab === "calendar" && (
                 <div className="stack" style={{ gap: 12 }}>
-                  <p className="hint">{campaign.calendar.length} days · {campaign.startDate} onward. Edit each post; keep the true claims true.</p>
-                  {campaign.calendar.map((day, i) => (
-                    <details key={day.day} className="soft" style={{ padding: 12 }} open={i < 2}>
-                      <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 600 }}>
-                        Day {day.day} · {day.date} · {day.channel} — {day.title}
-                      </summary>
-                      <div className="stack" style={{ gap: 8, marginTop: 10 }}>
-                        <div className="grid grid-2" style={{ gap: 8 }}>
-                          <div className="field"><span className="tiny muted">CHANNEL</span><input className="input" value={day.channel} onChange={(e) => updateDay(i, { channel: e.target.value })} /></div>
-                          <div className="field"><span className="tiny muted">TITLE</span><input className="input" value={day.title} onChange={(e) => updateDay(i, { title: e.target.value })} /></div>
-                        </div>
-                        <div className="field"><span className="tiny muted">HOOK</span><input className="input" value={day.hook} onChange={(e) => updateDay(i, { hook: e.target.value })} /></div>
-                        <div className="field"><span className="tiny muted">CAPTION</span><textarea className="textarea" rows={3} value={day.caption} onChange={(e) => updateDay(i, { caption: e.target.value })} /></div>
-                        <div className="grid grid-2" style={{ gap: 8 }}>
-                          <div className="field"><span className="tiny muted">CALL TO ACTION</span><input className="input" value={day.cta} onChange={(e) => updateDay(i, { cta: e.target.value })} /></div>
-                          <div className="field"><span className="tiny muted">VISUAL CONCEPT</span><input className="input" value={day.visual} onChange={(e) => updateDay(i, { visual: e.target.value })} /></div>
-                        </div>
-                        <div className="field"><span className="tiny muted">HASHTAGS (COMMA SEPARATED)</span><input className="input" value={day.hashtags.join(", ")} onChange={(e) => updateDay(i, { hashtags: e.target.value.split(",").map((h) => h.trim()).filter(Boolean) })} /></div>
+                  <div className="spread wrap" style={{ gap: 10 }}>
+                    <p className="hint" style={{ margin: 0 }}>{campaign.calendar.length} days · starts {campaign.startDate}. Tap a card to edit that day. Keep every claim true.</p>
+                    <div className="row wrap" style={{ gap: 6 }}>
+                      <div className="pill-tabs">
+                        <button className={calView === "carousel" ? "active" : ""} onClick={() => setCalView("carousel")}>Cards</button>
+                        <button className={calView === "table" ? "active" : ""} onClick={() => setCalView("table")}>Table</button>
                       </div>
-                    </details>
-                  ))}
+                      <button className="btn btn-ghost btn-sm" onClick={viewPdf}><Icon name="eye" size={13} /> View PDF</button>
+                      <button className="btn btn-sm" onClick={downloadPdf}><Icon name="download" size={13} /> Download PDF</button>
+                    </div>
+                  </div>
+
+                  {calView === "carousel" ? (
+                    <>
+                      <div className="cal-carousel-wrap">
+                        <button type="button" className="cal-arrow" onClick={() => goDay(calIndex - 1)} disabled={calIndex <= 0} aria-label="Previous day">
+                          <Icon name="chevron" size={18} style={{ transform: "rotate(180deg)" }} />
+                        </button>
+                        <div className="cal-carousel" ref={carouselRef}>
+                          {campaign.calendar.map((day, i) => {
+                            const phase = dayPhase(day.day, campaign.calendar.length);
+                            const active = i === Math.min(calIndex, campaign.calendar.length - 1);
+                            return (
+                              <button
+                                type="button"
+                                key={day.day}
+                                className={`cal-card cal-${phase} ${active ? "active" : ""}`}
+                                onClick={() => selectDay(i)}
+                                aria-pressed={active}
+                              >
+                                <span className="cal-card-top"><b>Day {day.day}</b><span>{day.date}</span></span>
+                                <span className="cal-chip">{day.channel}</span>
+                                <span className="cal-card-title">{day.title}</span>
+                                <span className="cal-card-hook">{day.hook}</span>
+                                <span className="cal-card-foot"><span>{phase === "tease" ? "Tease" : phase === "launch" ? "Launch" : "Sustain"}</span><Icon name="arrow" size={14} /></span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <button type="button" className="cal-arrow" onClick={() => goDay(calIndex + 1)} disabled={calIndex >= campaign.calendar.length - 1} aria-label="Next day">
+                          <Icon name="chevron" size={18} />
+                        </button>
+                      </div>
+                      <div className="cal-dots" aria-hidden="true">
+                        {campaign.calendar.map((d, i) => (
+                          <span key={d.day} className={`cal-dot ${i === Math.min(calIndex, campaign.calendar.length - 1) ? "active" : ""}`} />
+                        ))}
+                      </div>
+                      {campaign.calendar[Math.min(calIndex, campaign.calendar.length - 1)] && (() => {
+                        const i = Math.min(calIndex, campaign.calendar.length - 1);
+                        const day = campaign.calendar[i];
+                        const phase = dayPhase(day.day, campaign.calendar.length);
+                        return (
+                          <div className="soft stack" style={{ padding: 14, gap: 8 }}>
+                            <div className="spread wrap" style={{ gap: 8 }}>
+                              <b className="small">Edit day {day.day} · {day.date}</b>
+                              <span className={`tag cal-tag-${phase}`}>{phase === "tease" ? "Tease" : phase === "launch" ? "Launch" : "Sustain"}</span>
+                            </div>
+                            <div className="grid grid-2" style={{ gap: 8 }}>
+                              <div className="field"><span className="tiny muted">CHANNEL</span><input className="input" value={day.channel} onChange={(e) => updateDay(i, { channel: e.target.value })} /></div>
+                              <div className="field"><span className="tiny muted">TITLE</span><input className="input" value={day.title} onChange={(e) => updateDay(i, { title: e.target.value })} /></div>
+                            </div>
+                            <div className="field"><span className="tiny muted">HOOK</span><input className="input" value={day.hook} onChange={(e) => updateDay(i, { hook: e.target.value })} /></div>
+                            <div className="field"><span className="tiny muted">CAPTION</span><textarea className="textarea" rows={3} value={day.caption} onChange={(e) => updateDay(i, { caption: e.target.value })} /></div>
+                            <div className="grid grid-2" style={{ gap: 8 }}>
+                              <div className="field"><span className="tiny muted">CALL TO ACTION</span><input className="input" value={day.cta} onChange={(e) => updateDay(i, { cta: e.target.value })} /></div>
+                              <div className="field"><span className="tiny muted">VISUAL CONCEPT</span><input className="input" value={day.visual} onChange={(e) => updateDay(i, { visual: e.target.value })} /></div>
+                            </div>
+                            <div className="field"><span className="tiny muted">HASHTAGS (COMMA SEPARATED)</span><input className="input" value={day.hashtags.join(", ")} onChange={(e) => updateDay(i, { hashtags: e.target.value.split(",").map((h) => h.trim()).filter(Boolean) })} /></div>
+                            <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+                              <button type="button" className="btn btn-ghost btn-sm" onClick={() => goDay(i - 1)} disabled={i <= 0}>Previous day</button>
+                              <span className="tiny muted">Day {day.day} of {campaign.calendar.length}</span>
+                              <button type="button" className="btn btn-ghost btn-sm" onClick={() => goDay(i + 1)} disabled={i >= campaign.calendar.length - 1}>Next day</button>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </>
+                  ) : (
+                    <div className="cal-table-wrap">
+                      <table className="cal-table">
+                        <thead>
+                          <tr>
+                            <th>Day</th>
+                            <th>Date</th>
+                            <th>Channel</th>
+                            <th>Post</th>
+                            <th>Hook</th>
+                            <th>Call to action</th>
+                            <th />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {campaign.calendar.map((day, i) => {
+                            const phase = dayPhase(day.day, campaign.calendar.length);
+                            return (
+                              <tr key={day.day} className={`cal-row-${phase}`}>
+                                <td><b>{day.day}</b></td>
+                                <td>{day.date}</td>
+                                <td>{day.channel}</td>
+                                <td>{day.title}</td>
+                                <td>{day.hook}</td>
+                                <td>{day.cta}</td>
+                                <td>
+                                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => { selectDay(i); setCalView("carousel"); }}>Edit</button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -413,7 +540,7 @@ export function PlannerClient({ authorName, books, saved }: { authorName: string
           </div>
           <div className="card card-pad">
             <div className="eyebrow" style={{ marginBottom: 6 }}>Need sharper copy?</div>
-            <p className="tiny muted" style={{ marginBottom: 10 }}>Ask Mimo to rewrite hooks, captions or emails in your voice. The assistant is free to use with a Gemini key.</p>
+            <p className="tiny muted" style={{ marginBottom: 10 }}>Ask Mimo to rewrite hooks, captions or emails in your voice. The assistant is included in your account.</p>
             <a href="/dashboard/chat" className="btn btn-ghost btn-sm btn-block">Open Mimo</a>
           </div>
         </aside>

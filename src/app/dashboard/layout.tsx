@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { RailNav, MobileTopBar, MobileDock } from "@/components/DashboardNav";
+import { VerifyEmailBanner } from "@/components/VerifyEmailBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -32,10 +33,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
       <div className="main-wrap" style={{ minWidth: 0 }}>
         <MobileTopBar name={user.name} unread={unread} avatar={user.avatar_file_id} />
         <main className="main" id="main">
+          {user.email_verified === false && <VerifyEmailBanner email={user.email} />}
           {children}
         </main>
       </div>
-      <MobileDock />
+      <MobileDock roles={user.roles ?? [user.primary_role]} primaryRole={user.primary_role} />
     </div>
   );
 }

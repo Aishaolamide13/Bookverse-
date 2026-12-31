@@ -18,9 +18,23 @@ create table if not exists users (
   avatar_file_id uuid,
   city text default '',
   website text default '',
+  email_verified boolean not null default true,
+  google_id text,
   created_at timestamptz not null default now()
 );
+alter table users add column if not exists email_verified boolean not null default true;
+alter table users add column if not exists google_id text;
 create unique index if not exists users_email_lower_idx on users (lower(email));
+create unique index if not exists users_google_idx on users (google_id) where google_id is not null;
+
+create table if not exists email_verifications (
+  id uuid primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists email_verifications_user_idx on email_verifications (user_id);
 
 create table if not exists sessions (
   id uuid primary key,
@@ -61,6 +75,8 @@ create table if not exists books (
   manuscript_file_id uuid references files(id) on delete set null,
   manuscript_name text default '',
   samples jsonb not null default '[]'::jsonb,
+  chapters jsonb not null default '[]'::jsonb,
+  allow_download boolean not null default false,
   price_kobo integer not null default 0,
   is_free boolean not null default false,
   status text not null default 'draft',
@@ -69,6 +85,8 @@ create table if not exists books (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table books add column if not exists chapters jsonb not null default '[]'::jsonb;
+alter table books add column if not exists allow_download boolean not null default false;
 create index if not exists books_status_idx on books (status, published_at desc);
 create index if not exists books_author_idx on books (author_id);
 
@@ -303,3 +321,79 @@ create table if not exists rate_limits (
 
 insert into schema_meta (key, value) values ('version', '1')
 on conflict (key) do update set value = excluded.value;
+
+-- ── Stage 2: admin area ─────────────────────────────────────────────
+-- Admin role is assigned on the server only (SQL or scripts/grant-admin.ts). No API sets it.
+alter table users add column if not exists is_admin boolean not null default false;
+
+create table if not exists admin_totp (
+  user_id uuid primary key references users(id) on delete cascade,
+  secret text not null,
+  confirmed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists admin_pending (
+  id uuid primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  token_hash text not null unique,
+  purpose text not null check (purpose in ('setup','verify')),
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists admin_sessions (
+  id uuid primary key,
+  user_id uuid not null references users(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_sessions_user_idx on admin_sessions (user_id);
+
+create table if not exists admin_audit_log (
+  id uuid primary key,
+  admin_id uuid references users(id) on delete set null,
+  action text not null,
+  target_type text not null default '',
+  target_id text not null default '',
+  detail jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_audit_created_idx on admin_audit_log (created_at desc);
+
+create table if not exists reports (
+  id uuid primary key,
+  reporter_id uuid references users(id) on delete set null,
+  target_type text not null check (target_type in ('book','review','user','club_post','service')),
+  target_id text not null,
+  reason text not null,
+  note text not null default '',
+  status text not null default 'open' check (status in ('open','resolved','dismissed')),
+  resolved_by uuid references users(id) on delete set null,
+  resolved_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists reports_status_idx on reports (status, created_at desc);
+
+-- ── Stage 4: Mimo mascot ─────────────────────────────────────────────
+alter table users add column if not exists mimo_prefs jsonb not null default '{}'::jsonb;
+
+create table if not exists mimo_assets (
+  state text primary key check (state in ('welcome','reading','writing','celebration','thinking','explaining','idle','error')),
+  image_file_id uuid references files(id) on delete set null,
+  video_file_id uuid references files(id) on delete set null,
+  updated_by uuid references users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists mimo_settings (
+  id text primary key,
+  enabled boolean not null default true,
+  greetings jsonb not null default '{}'::jsonb,
+  contextual jsonb not null default '{}'::jsonb,
+  onboarding jsonb not null default '[]'::jsonb,
+  settings jsonb not null default '{}'::jsonb,
+  updated_by uuid references users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);

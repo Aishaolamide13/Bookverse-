@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ROLES, type User } from "@/lib/roles";
 import { ROLE_INFO } from "@/lib/constants";
 import { Icon } from "@/components/Icon";
+import { PasswordField } from "@/components/PasswordField";
 
 export function ProfileForm({ user }: { user: User }) {
   const router = useRouter();
@@ -128,14 +129,8 @@ export function ProfileForm({ user }: { user: User }) {
         <div className="card card-pad stack" style={{ gap: 12 }}>
           <h2 style={{ fontSize: 22 }}>Password</h2>
           <div className="grid grid-2" style={{ gap: 14 }}>
-            <div className="field">
-              <label className="label" htmlFor="current">Current password</label>
-              <input id="current" className="input" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} autoComplete="current-password" />
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="new">New password</label>
-              <input id="new" className="input" type="password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} autoComplete="new-password" minLength={8} />
-            </div>
+            <PasswordField id="current" label="Current password" value={currentPassword} onChange={setCurrentPassword} autoComplete="current-password" required={false} />
+            <PasswordField id="new" label="New password" value={newPassword} onChange={setNewPassword} autoComplete="new-password" minLength={8} required={false} hint="At least 8 characters." />
           </div>
           <span className="hint">Leave empty to keep your password. Changing it signs out nothing; your current session stays.</span>
         </div>

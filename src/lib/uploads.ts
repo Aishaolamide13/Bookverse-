@@ -3,6 +3,9 @@ import { ApiError } from "./http";
 
 export const MAX_COVER_BYTES = 5 * 1024 * 1024;
 export const MAX_MANUSCRIPT_BYTES = 25 * 1024 * 1024;
+/** Short looping mascot clips stay small so they load quickly on phones. */
+export const MAX_MIMO_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_MIMO_VIDEO_BYTES = 4 * 1024 * 1024;
 
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const IMAGE_MIME: Record<string, string> = {
@@ -36,6 +39,8 @@ function magic(bytes: Uint8Array): string {
   if (at(0) === 0x47 && at(1) === 0x49 && at(2) === 0x46) return "gif";
   if (at(0) === 0x25 && at(1) === 0x50 && at(2) === 0x44 && at(3) === 0x46) return "pdf";
   if (at(0) === 0x50 && at(1) === 0x4b) return "zip";
+  if (at(0) === 0x1a && at(1) === 0x45 && at(2) === 0xdf && at(3) === 0xa3) return "webm";
+  if (at(4) === 0x66 && at(5) === 0x74 && at(6) === 0x79 && at(7) === 0x70) return "mp4";
   return "other";
 }
 
@@ -90,14 +95,14 @@ export async function storeBlobFile(input: {
 export async function storeFile(input: {
   file: File;
   ownerId: string;
-  kind: "cover" | "manuscript" | "avatar" | "studio";
+  kind: "cover" | "manuscript" | "avatar" | "studio" | "mimo";
 }): Promise<{ id: string; name: string; mime: string; size: number } | null> {
   const { file, ownerId, kind } = input;
   if (!file || typeof file === "string" || file.size === 0) return null;
   const max = kind === "manuscript" ? MAX_MANUSCRIPT_BYTES : MAX_COVER_BYTES;
   if (file.size > max) {
     throw new ApiError(
-      `${kind === "manuscript" ? "Manuscript" : "Image"} is too large. Limit: ${Math.round((kind === "manuscript" ? MAX_MANUSCRIPT_BYTES : MAX_COVER_BYTES) / 1024 / 1024)} MB.`,
+      `${kind === "manuscript" ? "Manuscript" : "File"} is too large. Limit: ${Math.round(max / 1024 / 1024)} MB.`,
       413,
     );
   }
@@ -107,7 +112,17 @@ export async function storeFile(input: {
   const declared = file.type || "application/octet-stream";
   let storedMime = declared;
 
-  if (kind === "cover" || kind === "avatar" || kind === "studio") {
+  if (kind === "mimo") {
+    const imageOk = IMAGE_TYPES.includes(declared) && Boolean(IMAGE_MIME[sig]);
+    const videoOk = (sig === "mp4" || sig === "webm") && (declared === "video/mp4" || declared === "video/webm" || declared === "application/octet-stream");
+    if (!imageOk && !videoOk) {
+      throw new ApiError("Mimo assets must be a PNG, JPG or WebP image, or an MP4 or WebM video.");
+    }
+    if (videoOk && file.size > MAX_MIMO_VIDEO_BYTES) {
+      throw new ApiError("Mimo videos must be 4 MB or smaller so they load quickly. Short, muted loops work best.", 413);
+    }
+    storedMime = imageOk ? IMAGE_MIME[sig] : sig === "mp4" ? "video/mp4" : "video/webm";
+  } else if (kind === "cover" || kind === "avatar" || kind === "studio") {
     if (!IMAGE_TYPES.includes(declared) || !IMAGE_MIME[sig]) {
       throw new ApiError("The cover must be a JPG, PNG, WebP or GIF image.");
     }

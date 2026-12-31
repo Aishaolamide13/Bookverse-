@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
 import { SERVICE_CATEGORIES } from "@/lib/constants";
+import { emitMimoEvent } from "@/components/mimo/MimoContext";
 
 export function ProposalForm({ listingId, suggested, signedIn }: { listingId: string; suggested: number; signedIn: boolean }) {
   const router = useRouter();
@@ -118,9 +119,11 @@ export function ProposalActions({ id, status }: { id: string; status: string }) 
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not answer the proposal.");
+      if (action === "accept") emitMimoEvent("new_order");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not answer the proposal.");
+      emitMimoEvent("error");
     } finally {
       setBusy("");
     }
@@ -154,9 +157,11 @@ export function ServiceOrderActions({ id, status, role }: { id: string; status: 
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not update the order.");
+      if (action === "complete") emitMimoEvent("order_completed");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the order.");
+      emitMimoEvent("error");
     } finally {
       setBusy("");
     }

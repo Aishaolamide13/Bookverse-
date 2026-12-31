@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/Icon";
+import { emitMimoEvent } from "@/components/mimo/MimoContext";
 
 export function BookActions({ id, status, hasManuscript }: { id: string; status: string; hasManuscript: boolean }) {
   const router = useRouter();
@@ -23,9 +24,11 @@ export function BookActions({ id, status, hasManuscript }: { id: string; status:
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not update the book.");
       setConfirming(false);
+      if (action === "publish") emitMimoEvent("published");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the book.");
+      emitMimoEvent("error");
     } finally {
       setBusy("");
     }
@@ -42,8 +45,8 @@ export function BookActions({ id, status, hasManuscript }: { id: string; status:
           <button
             className="btn btn-sm"
             onClick={() => act("publish")}
-            disabled={Boolean(busy) || !hasManuscript}
-            title={!hasManuscript ? "Upload a manuscript first" : undefined}
+            disabled={Boolean(busy)}
+            title="The book needs a cover, a full description, a manuscript and a sample chapter."
           >
             {busy === "publish" ? "Publishing…" : "Publish"}
           </button>
@@ -63,7 +66,7 @@ export function BookActions({ id, status, hasManuscript }: { id: string; status:
           </div>
         </div>
       )}
-      {!hasManuscript && status !== "published" && <span className="tiny muted">Upload a manuscript to publish</span>}
+      {status !== "published" && <span className="tiny muted">Needs a cover, description, manuscript and sample to publish</span>}
       {error && <span className="error-text" style={{ maxWidth: 280 }}>{error}</span>}
     </div>
   );

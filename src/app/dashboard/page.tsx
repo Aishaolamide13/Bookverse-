@@ -6,9 +6,11 @@ import { getWallet } from "@/lib/ledger";
 import { formatMoney, relativeTime, humanDate } from "@/lib/money";
 import { ROLE_INFO } from "@/lib/constants";
 import { Icon } from "@/components/Icon";
-import { Mascot } from "@/components/Mascot";
 import { BookCover } from "@/components/BookCover";
-import { EmptyState } from "@/components/Ui";
+import { PictureScroll, Torn } from "@/components/AfterHours";
+import { ROOM_SCROLL, PICTURES } from "@/lib/art";
+import { SignOutButton } from "@/components/SignOutButton";
+import { MimoSignal } from "@/components/mimo/MimoSignal";
 
 export const metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -17,7 +19,7 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [wallet, books, continueReading, notifications, proposals, serviceOrders, unread] = await Promise.all([
+  const [wallet, books, continueReading, notifications, proposals, serviceOrders, unread, savedCount, salesTotalRows] = await Promise.all([
     getWallet(user.id).catch(() => ({ available: 0, pending: 0, lifetime: 0, testFunds: true, testOnly: true })),
     query<{ id: string; title: string; slug: string; status: string; cover_file_id: string | null; sales: number }>(
       `select b.id, b.title, b.slug, b.status, b.cover_file_id,
@@ -48,234 +50,357 @@ export default async function DashboardPage() {
       [user.id],
     ).catch(() => []),
     query<{ n: number }>("select count(*)::int as n from notifications where user_id = $1 and read_at is null", [user.id]).catch(() => [{ n: 0 }]),
+    query<{ n: number }>("select count(*)::int as n from reading_list where user_id = $1", [user.id]).catch(() => [{ n: 0 }]),
+    query<{ n: number }>(
+      "select count(*)::int as n from orders o join books b on b.id = o.book_id where b.author_id = $1 and o.status = 'paid'",
+      [user.id],
+    ).catch(() => [{ n: 0 }]),
   ]);
+
+  // Real contextual reactions from unread notifications. Nothing is invented.
+  const totalPaidSales = salesTotalRows[0]?.n ?? 0;
+  const unreadNote = notifications.find((n) => !n.read_at);
+  let dashEvent: { event: string; once: string } | null = null;
+  if (unreadNote) {
+    const noteTitle = unreadNote.title.toLowerCase();
+    if (unreadNote.kind === "proposal" && noteTitle.includes("proposal")) {
+      dashEvent = { event: "new_order", once: `notif:${unreadNote.id}` };
+    } else if (unreadNote.kind === "sale" && noteTitle.includes("sale")) {
+      dashEvent = { event: totalPaidSales <= 1 ? "first_sale" : "sale", once: `notif:${unreadNote.id}` };
+    } else if (noteTitle.includes("order completed")) {
+      dashEvent = { event: "order_completed", once: `notif:${unreadNote.id}` };
+    } else if (noteTitle.includes("proposal accepted") || noteTitle.includes("new order")) {
+      dashEvent = { event: "new_order", once: `notif:${unreadNote.id}` };
+    }
+  }
 
   const isAuthor = books.length > 0 || user.roles.includes("author");
   const firstName = user.name.split(" ")[0];
   const roles = user.roles.length ? user.roles : [user.primary_role];
+  const sales = books.reduce((s, b) => s + b.sales, 0);
+  const newCount = unread[0]?.n ?? 0;
+  const roleSet = new Set<string>(roles);
+  const hasAny = (list: string[]) => list.some((role) => roleSet.has(role));
+  const canCreate = hasAny(["author", "designer", "promoter"]);
+  const canSell = hasAny(["author", "editor", "designer", "promoter", "publisher", "reviewer"]);
+  const savedBooks = savedCount[0]?.n ?? 0;
+  const heroArt = isAuthor ? PICTURES.desk : PICTURES.room;
+  const heroPos = isAuthor ? "50% 42%" : "50% 28%";
 
   return (
-    <>
-      <div className="main-head">
-        <div>
-          <div className="eyebrow" style={{ marginBottom: 8 }}>
+    <div className="ah">
+      {books.length === 0 && isAuthor && <MimoSignal event="empty_dashboard" once="dashboard-empty" />}
+      {dashEvent && unreadNote && <MimoSignal event={dashEvent.event} once={dashEvent.once} />}
+      {/* ── HERO ─────────────────────────────────────── */}
+      <section className="ah-dash-hero">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={heroArt.src} alt="" aria-hidden="true" fetchPriority="high" style={{ objectPosition: heroPos }} />
+        <div className="ah-dash-hi" style={{ paddingTop: 16 }}>
+          <div className="ah-dash-top">
+            <Link href="/" className="ah-dash-brand">
+              <span className="ah-seal ah-seal--sm ah-seal--gold" aria-hidden="true">B</span> BookVerse
+            </Link>
+            <div className="ah-dash-actions">
+              <Link href="/dashboard/settings" className="ah-dash-iconbtn" aria-label="Colours and fonts">
+                <Icon name="eye" size={17} />
+              </Link>
+              <Link href="/dashboard/notifications" className="ah-dash-iconbtn" aria-label={newCount ? `${newCount} new notifications` : "Notifications"}>
+                <Icon name="bell" size={17} />
+                {newCount > 0 && <span className="dot" />}
+              </Link>
+              <Link href="/dashboard/profile" className="ah-seal ah-seal--sm" aria-label="Your profile" style={{ width: 36, height: 36 }}>
+                {firstName.slice(0, 1)}
+              </Link>
+              <SignOutButton />
+            </div>
+          </div>
+        </div>
+        <div className="ah-dash-hi" style={{ marginTop: "auto" }}>
+          <p style={{ fontFamily: "var(--read)", fontStyle: "italic", fontSize: 15, color: "var(--gold)" }}>
             {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-          </div>
-          <h1>Welcome back, {firstName}.</h1>
-          <p className="muted" style={{ marginTop: 6 }}>
-            {unread[0]?.n ? `${unread[0].n} new ${unread[0].n === 1 ? "notification" : "notifications"}. ` : "Everything is calm. "}
-            Your shelf, drafts and messages are waiting.
           </p>
+          <h1>
+            {isAuthor ? "Good evening, " : "Welcome back, "}
+            <em>{firstName}.</em>
+          </h1>
         </div>
-        <div className="row" style={{ gap: 8 }}>
-          <Link href="/dashboard/studio" className="btn btn-ghost btn-sm"><Icon name="studio" size={14} /> Studio</Link>
-          <Link href="/dashboard/books/new" className="btn btn-sm"><Icon name="plus" size={15} /> New book</Link>
+        <Torn />
+      </section>
+
+      <div className="ah-dash-body">
+        {/* ── MAIN ACTIONS ───────────────────────────── */}
+        <div className="ah-cta-row" data-mimo-tour="start">
+          {isAuthor ? (
+            <Link href="/dashboard/books/new" className="ah-bm">
+              <Icon name="plus" size={17} /> New book
+            </Link>
+          ) : (
+            <Link href="/discover" className="ah-bm">
+              Find a book <Icon name="arrow" size={16} />
+            </Link>
+          )}
+          {isAuthor ? (
+            <Link href="/dashboard/studio" className="ah-stamp">
+              Open the Studio
+            </Link>
+          ) : canCreate ? (
+            <Link href="/dashboard/studio" className="ah-stamp">
+              Open the Studio
+            </Link>
+          ) : (
+            <Link href="/dashboard/library" className="ah-stamp">
+              My library
+            </Link>
+          )}
         </div>
-      </div>
 
-      <div className="grid" style={{ gridTemplateColumns: "minmax(0,1.35fr) minmax(280px,0.65fr)", gap: 18, alignItems: "start" }}>
-        <div className="stack" style={{ gap: 18 }}>
-          <div className="grid grid-3" style={{ gap: 12 }}>
-            <div className="card stat">
-              <div className="row" style={{ justifyContent: "space-between" }}>
-                <span className="tiny muted">Test earnings</span>
-                <Icon name="wallet" size={15} />
+        <div className="ah-dash-stats">
+          {isAuthor ? (
+            <>
+              <div className="ah-dash-stat">
+                <span>Demo earnings</span>
+                <b>{formatMoney(wallet.available)}</b>
+                <small>Available · demo funds</small>
               </div>
-              <b>{formatMoney(wallet.available)}</b>
-              <span>Available · test funds</span>
-            </div>
-            <div className="card stat">
-              <div className="row" style={{ justifyContent: "space-between" }}>
-                <span className="tiny muted">Books</span>
-                <Icon name="book" size={15} />
+              <div className="ah-dash-stat">
+                <span>Books</span>
+                <b>{books.length}</b>
+                <small>{books.filter((b) => b.status === "published").length} published</small>
               </div>
-              <b>{books.length}</b>
-              <span>{books.filter((b) => b.status === "published").length} published</span>
-            </div>
-            <div className="card stat">
-              <div className="row" style={{ justifyContent: "space-between" }}>
-                <span className="tiny muted">Sales</span>
-                <Icon name="trend" size={15} />
+              <div className="ah-dash-stat">
+                <span>Sales</span>
+                <b>{sales}</b>
+                <small>Paid copies</small>
               </div>
-              <b>{books.reduce((s, b) => s + b.sales, 0)}</b>
-              <span>Paid copies</span>
-            </div>
-          </div>
+            </>
+          ) : (
+            <>
+              <div className="ah-dash-stat">
+                <span>Saved books</span>
+                <b>{savedBooks}</b>
+                <small>On your reading list</small>
+              </div>
+              <div className="ah-dash-stat">
+                <span>In progress</span>
+                <b>{continueReading.length}</b>
+                <small>{continueReading.length === 1 ? "Book open" : "Books open"}</small>
+              </div>
+              <div className="ah-dash-stat">
+                <span>Your role</span>
+                <b style={{ fontSize: 17, textTransform: "capitalize" }}>{ROLE_INFO[user.primary_role]?.label ?? user.primary_role}</b>
+                <small>{roles.length > 1 ? `${roles.length} roles on your account` : "Change it in your profile"}</small>
+              </div>
+            </>
+          )}
+        </div>
 
-          <div className="card card-pad">
-            <div className="spread" style={{ marginBottom: 14 }}>
-              <h2 style={{ fontSize: 22 }}>Your desk</h2>
-              <Link href="/dashboard/books" className="small" style={{ color: "var(--clay)", fontWeight: 600 }}>All books →</Link>
-            </div>
-            {books.length === 0 ? (
-              <div className="soft" style={{ padding: 18, display: "flex", gap: 14, alignItems: "center", flexWrap: "wrap" }}>
-                <Mascot size={54} mood="wave" />
-                <div style={{ flex: 1, minWidth: 200 }}>
-                  <div className="serif" style={{ fontSize: 20 }}>Your first book starts here.</div>
-                  <p className="small muted">Cover, manuscript, a sample chapter. That is enough for today.</p>
+        <div className="ah-dash-two">
+          <div>
+            {/* author: at your desk */}
+            {isAuthor && (
+              <>
+                <div className="ah-sec-head">
+                  <h2>At your desk</h2>
+                  <Link href="/dashboard/books">All books</Link>
                 </div>
-                <Link href="/dashboard/books/new" className="btn btn-sm">Start a book</Link>
-              </div>
+                {books.length === 0 ? (
+                  <p className="ah-dash-card" style={{ marginTop: 12 }}>
+                    Your first book starts here. Cover, manuscript, a sample chapter. That is enough for today.{" "}
+                    <Link href="/dashboard/books/new" className="ah-more">Start a book</Link>
+                  </p>
+                ) : (
+                  books.map((book) => (
+                    <Link key={book.id} href={`/dashboard/books/${book.id}`} className="ah-desk-row">
+                      <BookCover book={book} size="xs" />
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <b>{book.title}</b>
+                        <span>
+                          {book.sales} {book.sales === 1 ? "sale" : "sales"} · {book.status}
+                        </span>
+                      </span>
+                      {book.status === "published" ? (
+                        <span className="ah-inkstamp">Live</span>
+                      ) : (
+                        <span className="ah-inkstamp ah-inkstamp--muted">{book.status}</span>
+                      )}
+                    </Link>
+                  ))
+                )}
+                <Link href="/dashboard/books/new" className="ah-desk-row ah-desk-row--new">
+                  <Icon name="plus" size={18} /> Start a new book
+                </Link>
+              </>
+            )}
+
+            {/* continue reading */}
+            <div className="ah-sec-head">
+              <h2>Continue reading</h2>
+              <Link href="/dashboard/library">Library</Link>
+            </div>
+            {continueReading.length > 0 ? (
+              continueReading.map((item) => (
+                <Link key={item.id} href={`/read/${item.id}`} className="ah-desk-row">
+                  <BookCover book={item} size="xs" />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <b>{item.title}</b>
+                    <span>{item.author_name} · {item.percent}% read</span>
+                    <span className="meter" style={{ marginTop: 7, display: "block" }}>
+                      <span style={{ width: `${item.percent}%` }} />
+                    </span>
+                  </span>
+                  <Icon name="chevron" size={16} style={{ opacity: 0.5 }} />
+                </Link>
+              ))
             ) : (
-              <div className="stack">
-                {books.map((book) => (
-                  <div key={book.id} className="list-row">
-                    <BookCover book={book} size="xs" />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <Link href={`/dashboard/books/${book.id}`} style={{ fontWeight: 600, fontSize: 14 }}>{book.title}</Link>
-                      <div className="tiny muted">{book.sales} sales · <span style={{ textTransform: "capitalize" }}>{book.status}</span></div>
-                    </div>
-                    {book.status === "published" ? <span className="tag tag-good">Live</span> : <span className="tag tag-plain">{book.status}</span>}
-                  </div>
-                ))}
+              <div className="ah-dash-card">
+                <h3>Your reading corner is empty</h3>
+                <p>
+                  There is no book open on your desk yet. The shelf holds free samples, so you can read one page before you decide.
+                </p>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+                  <Link href="/discover" className="ah-stamp ah-stamp--ox ah-stamp--sm">Browse the shelf</Link>
+                  <Link href="/dashboard/library" className="ah-stamp ah-stamp--sm">My library</Link>
+                </div>
               </div>
             )}
-          </div>
 
-          {continueReading.length > 0 && (
-            <div className="card card-pad">
-              <div className="spread" style={{ marginBottom: 12 }}>
-                <h2 style={{ fontSize: 22 }}>Continue reading</h2>
-                <Link href="/dashboard/library" className="small" style={{ color: "var(--clay)", fontWeight: 600 }}>Library →</Link>
-              </div>
-              <div className="stack">
-                {continueReading.map((item) => (
-                  <Link key={item.id} href={`/read/${item.id}`} className="list-row">
-                    <BookCover book={item} size="xs" />
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontWeight: 600, fontSize: 14 }}>{item.title}</div>
-                      <div className="tiny muted">{item.author_name}</div>
-                      <div className="meter" style={{ marginTop: 7, maxWidth: 240 }}><span style={{ width: `${item.percent}%` }} /></div>
-                    </div>
-                    <span className="tiny muted">{item.percent}%</span>
-                  </Link>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {(proposals.length > 0 || serviceOrders.length > 0) && (
-            <div className="card card-pad">
-              <div className="spread" style={{ marginBottom: 12 }}>
-                <h2 style={{ fontSize: 22 }}>Marketplace</h2>
-                <Link href="/dashboard/marketplace" className="small" style={{ color: "var(--clay)", fontWeight: 600 }}>Open desk →</Link>
-              </div>
-              <div className="stack">
+            {/* marketplace */}
+            {canSell && (proposals.length > 0 || serviceOrders.length > 0) && (
+              <>
+                <div className="ah-sec-head">
+                  <h2>Marketplace</h2>
+                  <Link href="/dashboard/marketplace">Open desk</Link>
+                </div>
                 {proposals.map((p) => (
-                  <div key={p.id} className="list-row">
-                    <div className="ledger-icon"><Icon name="pen" size={16} /></div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 14 }}>{p.title}</div>
-                      <div className="tiny muted">Proposal from {p.client_name} · {formatMoney(p.amount_kobo)}</div>
-                    </div>
-                    <span className="tag tag-warn">{p.status}</span>
+                  <div key={p.id} className="ah-desk-row">
+                    <span className="ah-seal ah-seal--sm" aria-hidden="true"><Icon name="pen" size={13} /></span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <b>{p.title}</b>
+                      <span>Proposal from {p.client_name} · {formatMoney(p.amount_kobo)}</span>
+                    </span>
+                    <span className="ah-inkstamp ah-inkstamp--muted">{p.status}</span>
                   </div>
                 ))}
                 {serviceOrders.map((o) => (
-                  <div key={o.id} className="list-row">
-                    <div className="ledger-icon"><Icon name="store" size={16} /></div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: 14 }}>{o.title}</div>
-                      <div className="tiny muted">{o.other_name} · {formatMoney(o.amount_kobo)}</div>
-                    </div>
-                    <span className="tag">{o.status}</span>
+                  <div key={o.id} className="ah-desk-row">
+                    <span className="ah-seal ah-seal--sm" aria-hidden="true"><Icon name="store" size={13} /></span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <b>{o.title}</b>
+                      <span>{o.other_name} · {formatMoney(o.amount_kobo)}</span>
+                    </span>
+                    <span className="ah-inkstamp ah-inkstamp--muted">{o.status}</span>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
-        </div>
+              </>
+            )}
 
-        <div className="stack" style={{ gap: 18 }}>
-          <div className="card card-pad" style={{ background: "linear-gradient(160deg,#fffbf4,#f7e9d5)" }}>
-            <div className="row" style={{ gap: 12, marginBottom: 10 }}>
-              <Mascot size={58} mood="happy" />
-              <div>
-                <div className="eyebrow">Mimo says</div>
-                <div className="serif" style={{ fontSize: 19 }}>One small next step.</div>
+            {/* studio card */}
+            {canCreate && (
+              <div className="ah-studio-card">
+                <div className="ah-poster-mini" aria-hidden="true">
+                  <span>BookVerse</span>
+                  <b>Your cover</b>
+                  <span>Studio</span>
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <p className="ah-k">The Studio</p>
+                  <h3>Make a launch poster</h3>
+                  <p>Fifteen templates, your cover, your words. Export as PNG, JPG or PDF.</p>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    <Link href="/dashboard/studio" className="ah-stamp ah-stamp--paper ah-stamp--sm">Open the Studio</Link>
+                    {hasAny(["author", "promoter"]) && (
+                      <Link href="/dashboard/studio/planner" className="ah-stamp ah-stamp--paper ah-stamp--sm">Plan a campaign</Link>
+                    )}
+                  </div>
+                </div>
               </div>
-            </div>
-            <p className="small muted" style={{ lineHeight: 1.6 }}>
-              {isAuthor
-                ? "A sample chapter sells more books than a perfect cover. Paste one honest page today, then share the link."
-                : "Add three books to your reading list. A shelf is a plan for the evenings ahead."}
-            </p>
-            <Link href={isAuthor ? "/dashboard/chat" : "/discover"} className="btn btn-sm btn-block" style={{ marginTop: 12 }}>
-              {isAuthor ? "Ask Mimo for a hook" : "Find your next book"}
-            </Link>
+            )}
           </div>
 
-          <div className="card card-pad">
-            <div className="spread" style={{ marginBottom: 8 }}>
-              <h2 style={{ fontSize: 20 }}>Notifications</h2>
-              <Link href="/dashboard/notifications" className="tiny" style={{ color: "var(--clay)" }}>All</Link>
+          {/* ── SIDE COLUMN ──────────────────────────── */}
+          <div>
+            <div className="ah-sec-head" style={{ marginTop: 24 }}>
+              <h2>Notes</h2>
+              <Link href="/dashboard/notifications">See all{newCount ? ` · ${newCount} new` : ""}</Link>
             </div>
             {notifications.length === 0 ? (
-              <p className="small muted">Nothing new. We only ping you for real things.</p>
+              <p style={{ fontSize: 14.5, color: "var(--muted)", padding: "10px 0" }}>
+                Nothing new. We only ping you for real things.
+              </p>
             ) : (
-              <div className="stack" style={{ gap: 10 }}>
+              <div>
                 {notifications.map((n) => (
-                  <Link key={n.id} href={n.href || "/dashboard/notifications"} className="row" style={{ gap: 9, alignItems: "flex-start" }}>
-                    <span style={{ width: 7, height: 7, borderRadius: 9, background: n.read_at ? "#d8c6ae" : "var(--clay)", marginTop: 6, flex: "none" }} />
-                    <div>
-                      <div style={{ fontSize: 13, fontWeight: 600 }}>{n.title}</div>
-                      <div className="tiny muted">{n.body || relativeTime(n.created_at)}</div>
+                  <Link key={n.id} href={n.href || "/dashboard/notifications"} className="ah-note-row">
+                    <span className="ah-waxdot" style={n.read_at ? { background: "#C6B79D", boxShadow: "none" } : undefined} />
+                    <div style={{ minWidth: 0 }}>
+                      <b>{n.title}</b>
+                      <p>{n.body || relativeTime(n.created_at)}</p>
                     </div>
                   </Link>
                 ))}
               </div>
             )}
-          </div>
 
-          <div className="card card-pad">
-            <div className="eyebrow" style={{ marginBottom: 10 }}>Your roles</div>
-            <div className="row wrap" style={{ gap: 7 }}>
-              {roles.map((role) => (
-                <span key={role} className="tag">{ROLE_INFO[role]?.emoji} {ROLE_INFO[role]?.label ?? role}</span>
-              ))}
+            <div className="ah-dash-card">
+              <p className="ah-k">Ask Mimo</p>
+              <h3>{isAuthor ? "One small next step." : "Find your next book."}</h3>
+              <p>
+                {isAuthor
+                  ? "A sample chapter sells more books than a perfect cover. Paste one honest page today, then share the link."
+                  : "Add three books to your reading list. A shelf is a plan for the evenings ahead."}
+              </p>
+              <Link href={isAuthor ? "/dashboard/chat" : "/discover"} className="ah-more">
+                {isAuthor ? "Ask Mimo for a hook" : "Browse the shelf"} <Icon name="arrow" size={15} />
+              </Link>
             </div>
-            <p className="tiny muted" style={{ marginTop: 10 }}>
-              {roles.length === 1 ? "Add another role in your profile to unlock more of the desk." : "Your dashboard adapts to the work you do."}
-            </p>
-            <Link href="/dashboard/profile" className="btn btn-ghost btn-sm btn-block" style={{ marginTop: 10 }}>Manage roles</Link>
-          </div>
 
-          <div className="card card-pad">
-            <div className="eyebrow" style={{ marginBottom: 8 }}>Quick links</div>
-            <div className="stack" style={{ gap: 8 }}>
-              {[
-                { href: "/dashboard/studio/planner", label: "Plan a book campaign", icon: "calendar" as const },
-                { href: "/clubs", label: "Find a reading club", icon: "users" as const },
-                { href: "/services", label: "Hire a book professional", icon: "store" as const },
-                { href: "/dashboard/wallet", label: "Audit your ledger", icon: "wallet" as const },
-              ].map((link) => (
-                <Link key={link.href} href={link.href} className="row small" style={{ gap: 9, color: "#5c4735" }}>
-                  <Icon name={link.icon} size={15} /> {link.label} <Icon name="chevron" size={13} style={{ marginLeft: "auto", opacity: 0.5 }} />
-                </Link>
-              ))}
+            <div className="ah-dash-card">
+              <p className="ah-k">Your roles</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, margin: "8px 0" }}>
+                {roles.map((role) => (
+                  <span key={role} style={{ fontSize: 12.5, padding: "4px 10px", border: "1px solid var(--line)", borderRadius: 2, color: "#5f5142" }}>
+                    {ROLE_INFO[role]?.label ?? role}
+                  </span>
+                ))}
+              </div>
+              <p style={{ fontSize: 13.5 }}>
+                {roles.length === 1 ? "Add another role in your profile to open more of the desk." : "Your dashboard changes with the work you do."}
+              </p>
+              <Link href="/dashboard/profile" className="ah-more">Manage roles</Link>
+            </div>
+
+            <div className="ah-dash-card">
+              <p className="ah-k">Quick links</p>
+              <div style={{ marginTop: 10 }}>
+                <SignOutButton className="ah-stamp ah-stamp--sm" label="Sign out" showLabel />
+              </div>
+              <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+                {[
+                  ...(hasAny(["author", "promoter"]) ? [{ href: "/dashboard/studio/planner", label: "Plan a book campaign", icon: "calendar" as const }] : []),
+                  { href: "/clubs", label: "Find a reading club", icon: "users" as const },
+                  ...(canSell ? [{ href: "/services", label: "Hire a book professional", icon: "store" as const }] : []),
+                  { href: "/dashboard/settings", label: "Change colours and fonts", icon: "eye" as const },
+                  ...(user.is_admin ? [{ href: "/admin", label: "Open the admin desk", icon: "shield" as const }] : []),
+                  ...(isAuthor ? [{ href: "/dashboard/wallet", label: "View your earnings", icon: "wallet" as const }] : []),
+                ].map((link) => (
+                  <Link key={link.href} href={link.href} style={{ display: "flex", alignItems: "center", gap: 9, fontSize: 14.5, color: "#5c4735" }}>
+                    <Icon name={link.icon} size={15} /> {link.label}
+                    <Icon name="chevron" size={13} style={{ marginLeft: "auto", opacity: 0.5 }} />
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         </div>
+
+        <p style={{ marginTop: 22, fontSize: 12, color: "var(--muted)" }}>
+          Member since {humanDate(user.created_at)} · Wallet balances in this beta are test funds, not withdrawable.
+        </p>
       </div>
 
-      {books.length === 0 && continueReading.length === 0 && (
-        <div style={{ marginTop: 18 }}>
-          <EmptyState
-            title="A quiet first day is normal."
-            body="Browse the shelf or open Mimo to shape an idea. Both take less than five minutes."
-            action={
-              <div className="row" style={{ justifyContent: "center", gap: 8 }}>
-                <Link href="/discover" className="btn">Browse books</Link>
-                <Link href="/dashboard/chat" className="btn btn-ghost">Open Mimo</Link>
-              </div>
-            }
-          />
-        </div>
-      )}
-
-      <p className="tiny muted" style={{ marginTop: 24 }}>
-        Member since {humanDate(user.created_at)} · Wallet balances in this beta are test funds, not withdrawable.
-      </p>
-    </>
+      <div style={{ marginTop: 22 }}>
+        <PictureScroll pictures={ROOM_SCROLL} title="Around the reading room." tone="ink" hint="Swipe the pictures" />
+      </div>
+    </div>
   );
 }

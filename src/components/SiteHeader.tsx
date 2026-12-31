@@ -3,11 +3,12 @@ import { getCurrentUser } from "@/lib/auth";
 import { Logo } from "./Logo";
 import { Avatar } from "./Ui";
 import { Icon } from "./Icon";
-import { MimoGreeter } from "./MimoGreeter";
+import { TabBar } from "./TabBar";
 
 export async function SiteHeader() {
   const user = await getCurrentUser();
   return (
+    <>
     <header className="site-header">
       <div className="inner page-wide">
         <Logo />
@@ -44,10 +45,60 @@ export async function SiteHeader() {
         </div>
       </div>
     </header>
+    <TabBar />
+    </>
   );
 }
 
-export function SiteFooter() {
+export function AfterHoursFooter() {
+  return (
+    <>
+      <footer className="ah-foot">
+        <div className="ah-wrap">
+          <Link href="/" className="ah-foot-brand">
+            <span className="ah-seal ah-seal--sm ah-seal--gold" aria-hidden="true">B</span> BookVerse
+          </Link>
+          <p>Stories from Nigeria and everywhere. Read here, publish here.</p>
+          <div className="ah-foot-links">
+            <Link href="/discover">Discover</Link>
+            <Link href="/clubs">Reading rooms</Link>
+            <Link href="/services">Book services</Link>
+            <Link href="/welcome">How it works</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+          </div>
+          <div className="ah-foot-cols">
+            <div>
+              <b>Read</b>
+              <Link href="/discover">Discover books</Link>
+              <Link href="/clubs">Reading rooms</Link>
+              <Link href="/dashboard/library">My library</Link>
+              <Link href="/dashboard/chat">Ask Mimo</Link>
+            </div>
+            <div>
+              <b>Create</b>
+              <Link href="/dashboard/books/new">Publish a book</Link>
+              <Link href="/dashboard/studio">Creative Studio</Link>
+              <Link href="/dashboard/studio/planner">Marketing planner</Link>
+              <Link href="/services">Offer a service</Link>
+            </div>
+            <div>
+              <b>Trust</b>
+              <span>Secure hosted checkout</span>
+              <span>Private manuscripts</span>
+              <span>No card details stored</span>
+              <a href="mailto:hello@aao-techsol.com">hello@aao-techsol.com</a>
+            </div>
+          </div>
+          <p className="ah-foot-fine">© {new Date().getFullYear()} BookVerse · Public beta. Made for readers, writers and everyone in between.</p>
+        </div>
+      </footer>
+    </>
+  );
+}
+
+export function SiteFooter({ greeter = true }: { greeter?: boolean }) {
+  void greeter; // The floating Mimo assistant now lives in the root layout.
   const base = (process.env.NEXT_PUBLIC_APP_URL || "").replace(/\/$/, "");
   const shareUrl = encodeURIComponent(base || "https://bookverse.app");
   const shareText = encodeURIComponent("BookVerse — a beautiful home for stories, readers and the people who write them.");
@@ -99,7 +150,6 @@ export function SiteFooter() {
           </div>
         </div>
       </footer>
-      <MimoGreeter />
     </>
   );
 }

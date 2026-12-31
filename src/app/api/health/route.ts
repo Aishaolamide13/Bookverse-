@@ -1,4 +1,5 @@
 import { query } from "@/lib/db";
+import { geminiConfigured, assistantProviderName } from "@/lib/gemini";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,8 @@ export async function GET() {
       database: "ok",
       latencyMs: Date.now() - started,
       payments: process.env.PAYSTACK_SECRET_KEY ? "configured" : "unconfigured",
-      ai: process.env.GEMINI_API_KEY ? "configured" : "unconfigured",
+      ai: geminiConfigured() ? "configured" : "unconfigured",
+      aiProvider: assistantProviderName(),
       time: new Date().toISOString(),
     });
   } catch {

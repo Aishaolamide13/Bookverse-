@@ -129,8 +129,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
                 <div className="notice notice-bad" style={{ flexDirection: "column", alignItems: "stretch" }}>
                   <b>Card payments are not switched on yet.</b>
                   <span className="tiny">
-                    The BookVerse owner must add <code>PAYSTACK_SECRET_KEY</code> and <code>PAYSTACK_PUBLIC_KEY</code> to the server environment,
-                    then restart the app. Create them at dashboard.paystack.com → Settings → API Keys &amp; Webhooks. This order stays pending; no charge was made.
+                    Online payment is still being set up, so this order cannot be paid right now. Your order stays pending and no money was taken. Please try again later.
                   </span>
                 </div>
               ) : (

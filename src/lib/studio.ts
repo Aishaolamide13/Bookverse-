@@ -19,6 +19,7 @@ export type DesignElement = {
   lineHeight?: number;
   src?: string;
   fit?: "cover" | "contain";
+  zoom?: number;
   radius?: number;
   shape?: "rect" | "ellipse" | "line";
   fill?: string;

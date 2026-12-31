@@ -1,6 +1,7 @@
 import { query, newId } from "@/lib/db";
 import { createSession, hashPassword, ROLES, slugify, type Role } from "@/lib/auth";
 import { ApiError, cleanText, handleError, json, rateLimit, readJson, clientKey, assertSameOrigin } from "@/lib/http";
+import { sendVerificationEmail } from "@/lib/verify";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -28,12 +29,22 @@ export async function POST(req: Request) {
     const id = newId();
     const hash = await hashPassword(password);
     await query(
-      `insert into users (id, email, password_hash, name, slug, roles, primary_role, bio)
-       values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      `insert into users (id, email, password_hash, name, slug, roles, primary_role, bio, email_verified)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,false)`,
       [id, email, hash, name, slug, roles, primary, ""],
     );
+    const verify = await sendVerificationEmail(id, email, name).catch(() => ({ sent: false, link: "", mailConfigured: false }));
     await createSession(id);
-    return json({ ok: true, user: { id, name, slug, roles, primaryRole: primary } }, 201);
+    return json(
+      {
+        ok: true,
+        user: { id, name, slug, roles, primaryRole: primary },
+        verificationSent: verify.sent,
+        // When no email service is connected yet, the new account owner is shown the link on screen.
+        verifyLink: verify.mailConfigured ? undefined : verify.link.replace(/^https?:\/\/[^/]+/, ""),
+      },
+      201,
+    );
   } catch (error) {
     return handleError(error);
   }

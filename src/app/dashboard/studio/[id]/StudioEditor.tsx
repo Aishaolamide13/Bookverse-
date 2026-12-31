@@ -52,7 +52,13 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
   const [assetsOpen, setAssetsOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
   const [drag, setDrag] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [uploadTarget, setUploadTarget] = useState<string | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const movedRef = useRef(false);
+  const dataRef = useRef(data);
+  dataRef.current = data;
   const dragRef = useRef<{
     id: string;
     mode: "move" | "resize";
@@ -61,8 +67,9 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
     orig: DesignElement;
     snapshot: DesignData;
   } | null>(null);
-  const scaleRef = useRef(scale);
-  scaleRef.current = scale;
+  const viewScale = scale * zoom;
+  const viewScaleRef = useRef(viewScale);
+  viewScaleRef.current = viewScale;
   const fileRef = useRef<HTMLInputElement>(null);
   const selected = useMemo(() => data.elements.find((el) => el.id === selectedId) ?? null, [data.elements, selectedId]);
 
@@ -115,7 +122,9 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
     (element: DesignElement) => {
       commit({ ...data, elements: [...data.elements, element] });
       setSelectedId(element.id);
-      setRightOpen(true);
+      // On phones the properties panel would cover the canvas. Keep it closed so the
+      // floating action bar (Replace / Duplicate / Delete) stays visible.
+      if (typeof window !== "undefined" && window.matchMedia("(min-width: 901px)").matches) setRightOpen(true);
     },
     [commit, data],
   );
@@ -213,8 +222,9 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
     const move = (event: PointerEvent) => {
       const info = dragRef.current;
       if (!info) return;
-      const dx = (event.clientX - info.startX) / scaleRef.current;
-      const dy = (event.clientY - info.startY) / scaleRef.current;
+      const dx = (event.clientX - info.startX) / viewScaleRef.current;
+      const dy = (event.clientY - info.startY) / viewScaleRef.current;
+      if (Math.abs(event.clientX - info.startX) > 4 || Math.abs(event.clientY - info.startY) > 4) movedRef.current = true;
       setData((current) => ({
         ...current,
         elements: current.elements.map((el) => {
@@ -250,11 +260,22 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
   }, [drag]);
 
   function startDrag(event: React.PointerEvent, el: DesignElement, mode: "move" | "resize") {
+    if (editingId === el.id) return;
     if (mode === "move" && (event.target as HTMLElement).dataset.handle === "resize") return;
     event.stopPropagation();
+    movedRef.current = false;
     setSelectedId(el.id);
     dragRef.current = { id: el.id, mode, startX: event.clientX, startY: event.clientY, orig: { ...el }, snapshot: data };
     setDrag(true);
+  }
+
+  /** Enter inline text editing on the canvas. One history step covers the whole edit. */
+  function beginTextEdit(elementId: string) {
+    setPast((p) => [...p.slice(-39), dataRef.current]);
+    setFuture([]);
+    setSelectedId(elementId);
+    setEditingId(elementId);
+    setDirty(true);
   }
 
   function addText(kind: "heading" | "body" | "caption") {
@@ -284,8 +305,40 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
     addElement({ id: uid(), type: "sticker", emoji, x: data.width - 240, y: 120, w: 130, h: 130, rotation: 0, opacity: 1 });
   }
 
-  function addImage(src?: string) {
-    addElement({ id: uid(), type: "image", src, x: data.width / 2 - 220, y: data.height / 2 - 280, w: 440, h: 560, rotation: 0, opacity: 1, fit: "cover", radius: 10, shadow: true });
+  function fittedImage(src: string, nw: number, nh: number): DesignElement {
+    const canvas = dataRef.current;
+    const maxW = canvas.width * 0.82;
+    const maxH = canvas.height * 0.72;
+    const ratio = Math.min(maxW / nw, maxH / nh);
+    const w = Math.round(nw * ratio);
+    const h = Math.round(nh * ratio);
+    return {
+      id: uid(), type: "image", src,
+      x: Math.round((canvas.width - w) / 2), y: Math.round((canvas.height - h) / 2), w, h,
+      rotation: 0, opacity: 1, fit: "cover", zoom: 1, radius: 10, shadow: true,
+    };
+  }
+
+  function naturalSize(src: string): Promise<{ w: number; h: number }> {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({ w: img.naturalWidth || 440, h: img.naturalHeight || 560 });
+      img.onerror = () => resolve({ w: 440, h: 560 });
+      img.src = src;
+    });
+  }
+
+  async function addImage(src?: string) {
+    if (!src) {
+      addImagePlaceholder();
+      return;
+    }
+    const dims = await naturalSize(src);
+    addElement(fittedImage(src, dims.w, dims.h));
+  }
+
+  function addImagePlaceholder() {
+    addElement({ id: uid(), type: "image", x: data.width / 2 - 220, y: data.height / 2 - 280, w: 440, h: 560, rotation: 0, opacity: 1, fit: "cover", zoom: 1, radius: 10, shadow: true });
   }
 
   async function uploadImage(file: File | undefined) {
@@ -302,8 +355,22 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
       const res = await fetch("/api/studio/assets", { method: "POST", body: form });
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || "Could not upload the image.");
-      if (selected?.type === "image") updateElement(selected.id, { src: body.url });
-      else addImage(body.url);
+      const targetId = uploadTarget ?? (selected?.type === "image" ? selected.id : null);
+      const target = targetId ? dataRef.current.elements.find((el) => el.id === targetId) : null;
+      const dims = await naturalSize(body.url);
+      if (target && target.type === "image" && target.src) {
+        // Replacing a photo: keep the frame, reset the zoom.
+        updateElement(target.id, { src: body.url, zoom: 1 });
+        setSelectedId(target.id);
+      } else if (target && target.type === "image") {
+        // Empty picture frame: fill it with the real photo size and centre it.
+        const fit = fittedImage(body.url, dims.w, dims.h);
+        updateElement(target.id, { src: body.url, x: fit.x, y: fit.y, w: fit.w, h: fit.h, zoom: 1 });
+        setSelectedId(target.id);
+      } else {
+        addElement(fittedImage(body.url, dims.w, dims.h));
+      }
+      setUploadTarget(null);
       setStatus("Image added");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not upload the image.");
@@ -396,8 +463,9 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
       : data.background.color;
 
   return (
-    <div className="stack" style={{ gap: 12 }}>
-      <div className="spread wrap" style={{ gap: 12 }}>
+    <div className="studio-page stack" style={{ gap: 12 }}>
+      <div className="studio-shell">
+        <div className="studio-topbar spread wrap" style={{ gap: 12 }}>
         <div className="row" style={{ gap: 10, minWidth: 0 }}>
           <Link href="/dashboard/studio" className="icon-btn" aria-label="Back to studio"><Icon name="arrow" size={16} style={{ transform: "rotate(180deg)" }} /></Link>
           <div style={{ minWidth: 0 }}>
@@ -434,17 +502,15 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
                   <Icon name="arrow" size={14} /> Export PNG & open Canva
                 </button>
                 <p className="tiny muted" style={{ padding: "4px 10px 2px", lineHeight: 1.5 }}>
-                  No Canva integration is connected. This downloads your image and opens Canva in a new tab, where you can import it yourself.
+                  This downloads your image and opens Canva in a new tab, where you can add it yourself.
                 </p>
               </div>
             )}
           </div>
         </div>
-      </div>
+        {error && <div className="notice notice-bad" style={{ flexBasis: "100%" }}>{error}</div>}
+        </div>
 
-      {error && <div className="notice notice-bad">{error}</div>}
-
-      <div className="studio-shell">
         <aside className="studio-left">
           <div className="spread" style={{ marginBottom: 8 }}>
             <span className="eyebrow">Add</span>
@@ -457,7 +523,7 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
                 <button className="studio-tool" onClick={() => addText("body")}><Icon name="text" size={13} /> Text</button>
                 <button className="studio-tool" onClick={() => addShape("rect")}><Icon name="shapes" size={16} /> Shape</button>
                 <button className="studio-tool" onClick={() => addFrame()}><Icon name="studio" size={16} /> Frame</button>
-                <button className="studio-tool" onClick={() => fileRef.current?.click()}><Icon name="image" size={16} /> Image</button>
+                <button className="studio-tool" onClick={() => { setUploadTarget(null); fileRef.current?.click(); }}><Icon name="image" size={16} /> Image</button>
                 <button className="studio-tool" onClick={() => addShape("line")}><Icon name="pen" size={16} /> Line</button>
               </div>
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => { void uploadImage(e.target.files?.[0]); e.target.value = ""; }} />
@@ -465,7 +531,7 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
               <div className="eyebrow" style={{ margin: "12px 0 6px" }}>Photos</div>
               <div className="grid" style={{ gridTemplateColumns: "repeat(3,1fr)", gap: 6 }}>
                 {STUDIO_ASSETS.map((asset) => (
-                  <button key={asset.src} className="studio-thumb" title={asset.label} onClick={() => addImage(asset.src)}>
+                  <button key={asset.src} className="studio-thumb" title={asset.label} onClick={() => void addImage(asset.src)}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={asset.src} alt={asset.label} style={{ width: "100%", aspectRatio: "1", objectFit: "cover" }} />
                   </button>
@@ -501,23 +567,56 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
           )}
         </aside>
 
-        <div className="studio-canvas-area" ref={stageRef} onClick={() => { setSelectedId(null); setRightOpen(false); }}>
+        <div className="studio-canvas-area" ref={stageRef} onClick={() => { setSelectedId(null); setEditingId(null); setRightOpen(false); }}>
           <div
             className="canvas-frame"
-            style={{ width: data.width * scale, height: data.height * scale }}
+            style={{ width: data.width * viewScale, height: data.height * viewScale }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ width: data.width, height: data.height, transform: `scale(${scale})`, transformOrigin: "top left", background: backgroundCss, position: "relative" }}>
+            <div style={{ width: data.width, height: data.height, transform: `scale(${viewScale})`, transformOrigin: "top left", background: backgroundCss, position: "relative" }}>
               <div style={{ position: "absolute", inset: 0, ...textureCss(data.texture), pointerEvents: "none" }} />
               {data.elements.map((el) => (
                 <div
                   key={el.id}
-                  className={`design-el ${selectedId === el.id ? "selected" : ""}`}
+                  className={`design-el ${selectedId === el.id ? "selected" : ""} ${el.type === "image" && !el.src ? "is-placeholder" : ""}`}
                   style={elementStyle(el)}
                   onPointerDown={(event) => startDrag(event, el, "move")}
+                  onDoubleClick={(event) => {
+                    if (el.type === "text") {
+                      event.stopPropagation();
+                      beginTextEdit(el.id);
+                    }
+                  }}
+                  onClick={(event) => {
+                    // One tap on an empty picture frame opens the photo picker.
+                    if (el.type === "image" && !el.src && !movedRef.current) {
+                      event.stopPropagation();
+                      setSelectedId(el.id);
+                      setUploadTarget(el.id);
+                      fileRef.current?.click();
+                    }
+                  }}
                 >
-                  <ElementBody el={el} />
-                  {selectedId === el.id && (
+                  {editingId === el.id && el.type === "text" ? (
+                    <textarea
+                      className="canvas-text-edit"
+                      autoFocus
+                      value={el.text ?? ""}
+                      maxLength={500}
+                      onPointerDown={(event) => event.stopPropagation()}
+                      onFocus={(event) => event.currentTarget.select()}
+                      onChange={(event) => updateElement(el.id, { text: event.target.value }, false)}
+                      onBlur={() => setEditingId(null)}
+                      style={{
+                        fontFamily: el.font === "body" ? "var(--font-body)" : "var(--font-display)",
+                        fontSize: el.size, fontWeight: el.weight ?? 500, color: el.color,
+                        textAlign: el.align, lineHeight: el.lineHeight, letterSpacing: el.letterSpacing,
+                      }}
+                    />
+                  ) : (
+                    <ElementBody el={el} />
+                  )}
+                  {selectedId === el.id && editingId !== el.id && (
                     <div
                       data-handle="resize"
                       className="handle"
@@ -529,9 +628,34 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
               ))}
             </div>
           </div>
-          <div className="tag hide-mobile" style={{ position: "absolute", bottom: 12, left: 12 }}>
-            {Math.round(scale * 100)}% · click an element to edit
+          {selected && editingId !== selected.id && (
+            <div className="el-quickbar" role="toolbar" aria-label="Selected element actions" onClick={(e) => e.stopPropagation()} onPointerDown={(e) => e.stopPropagation()}>
+              <span className="el-quickbar-label">
+                {selected.type === "image" ? (selected.src ? "Image" : "Picture frame") : selected.type === "text" ? "Text" : selected.type === "shape" ? "Shape" : selected.type === "frame" ? "Frame" : "Sticker"}
+              </span>
+              {selected.type === "image" && (
+                <button type="button" className="el-quickbtn" onClick={() => { setUploadTarget(selected.id); fileRef.current?.click(); }}>
+                  <Icon name="upload" size={13} /> {selected.src ? "Replace" : "Add image"}
+                </button>
+              )}
+              <button type="button" className="el-quickbtn" onClick={duplicateElement}><Icon name="duplicate" size={13} /> Duplicate</button>
+              <button type="button" className="el-quickbtn el-quickbtn--danger" onClick={() => void removeElement()} aria-label={`Delete ${selected.type}`}>
+                <Icon name="trash" size={13} /> Delete
+              </button>
+            </div>
+          )}
+          <div className="zoom-bar" onClick={(e) => e.stopPropagation()}>
+            <button type="button" aria-label="Zoom out canvas" onClick={() => setZoom((z) => Math.max(0.4, Math.round((z - 0.15) * 100) / 100))} disabled={zoom <= 0.4}>−</button>
+            <span aria-live="polite">{Math.round(viewScale * 100)}%</span>
+            <button type="button" aria-label="Zoom in canvas" onClick={() => setZoom((z) => Math.min(3, Math.round((z + 0.15) * 100) / 100))} disabled={zoom >= 3}>+</button>
+            {zoom !== 1 && <button type="button" aria-label="Fit canvas to screen" onClick={() => setZoom(1)} style={{ width: "auto", padding: "0 8px", fontSize: 11 }}>Fit</button>}
           </div>
+          <div className="tag hide-mobile" style={{ position: "absolute", bottom: 12, left: 12 }}>
+            Drag to move · the dot resizes · double-click text to edit it right here
+          </div>
+          <button className="only-mobile btn btn-sm" style={{ position: "absolute", right: 10, bottom: 56, zIndex: 6 }} onClick={() => setRightOpen(true)}>
+            <Icon name="settings" size={14} /> Edit
+          </button>
         </div>
 
         <aside className={`studio-right ${rightOpen ? "open" : ""}`}>
@@ -548,6 +672,9 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
                 <button className="icon-btn" title="Duplicate" onClick={duplicateElement} style={{ width: 31, height: 31 }}><Icon name="duplicate" size={13} /></button>
                 <button className="icon-btn" title="Delete" onClick={() => void removeElement()} style={{ width: 31, height: 31 }}><Icon name="trash" size={13} /></button>
               </div>
+              <button type="button" className="btn btn-ghost btn-sm el-delete-wide" onClick={() => void removeElement()}>
+                <Icon name="trash" size={14} /> Delete {selected.type === "image" ? "image" : selected.type === "frame" ? "frame" : selected.type === "shape" ? "shape" : selected.type === "text" ? "text" : "sticker"}
+              </button>
 
               <div className="eyebrow">Align</div>
               <div className="row wrap" style={{ gap: 4 }}>
@@ -577,6 +704,7 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
               {selected.type === "text" && (
                 <>
                   <div className="eyebrow">Text</div>
+                  <button className="btn btn-ghost btn-sm" onClick={() => beginTextEdit(selected.id)}><Icon name="edit" size={14} /> Edit on the canvas</button>
                   <textarea className="textarea" rows={4} value={selected.text ?? ""} style={{ fontSize: 13 }} onChange={(e) => updateElement(selected.id, { text: e.target.value })} maxLength={500} />
                   <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                     <label className="field" style={{ gap: 3 }}>
@@ -620,7 +748,18 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
               {(selected.type === "image") && (
                 <>
                   <div className="eyebrow">Image</div>
-                  <button className="btn btn-ghost btn-sm" onClick={() => fileRef.current?.click()}><Icon name="upload" size={14} /> {selected.src ? "Replace image" : "Upload image"}</button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => { setUploadTarget(selected.id); fileRef.current?.click(); }}><Icon name="upload" size={14} /> {selected.src ? "Replace image" : "Upload image"}</button>
+                  {selected.src && (
+                    <>
+                      <div className="eyebrow">Zoom in and out</div>
+                      <div className="studio-img-zoom">
+                        <button type="button" aria-label="Zoom image out" onClick={() => updateElement(selected.id, { zoom: Math.max(0.2, Math.round(((selected.zoom ?? 1) - 0.1) * 100) / 100) })}>−</button>
+                        <input type="range" min={0.2} max={3} step={0.05} value={selected.zoom ?? 1} aria-label="Image zoom" onChange={(e) => updateElement(selected.id, { zoom: Number(e.target.value) })} />
+                        <button type="button" aria-label="Zoom image in" onClick={() => updateElement(selected.id, { zoom: Math.min(3, Math.round(((selected.zoom ?? 1) + 0.1) * 100) / 100) })}>+</button>
+                        <span className="tiny muted" style={{ width: 40, textAlign: "right" }}>{Math.round((selected.zoom ?? 1) * 100)}%</span>
+                      </div>
+                    </>
+                  )}
                   <div className="row" style={{ gap: 5 }}>
                     {(["cover", "contain"] as const).map((fit) => (
                       <button key={fit} className={`tag ${selected.fit === fit ? "" : "tag-plain"}`} style={{ cursor: "pointer" }} onClick={() => updateElement(selected.id, { fit })}>{fit}</button>
@@ -727,14 +866,11 @@ export function StudioEditor({ id, initialTitle, initialData }: Props) {
               </p>
               <div className="soft" style={{ padding: 10 }}>
                 <b className="tiny">Canva</b>
-                <p className="tiny muted" style={{ marginTop: 3 }}>No Canva account connection is available here. Export a PNG and open Canva yourself from the Export menu.</p>
+                <p className="tiny muted" style={{ marginTop: 3 }}>BookVerse does not connect to Canva. Use the Export menu to download a PNG, then open Canva yourself.</p>
               </div>
             </div>
           )}
         </aside>
-        <button className="only-mobile btn btn-sm" style={{ position: "fixed", right: 14, bottom: 82, zIndex: 45 }} onClick={() => setRightOpen(true)}>
-          <Icon name="settings" size={14} /> Edit
-        </button>
       </div>
 
       {preview && (

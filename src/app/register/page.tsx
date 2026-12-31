@@ -2,9 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { AuthShell } from "@/components/AuthShell";
+import { googleConfigured } from "@/lib/google";
 import { RegisterForm } from "./RegisterForm";
 
 export const metadata = { title: "Join BookVerse" };
+export const dynamic = "force-dynamic";
 
 export default async function RegisterPage({ searchParams }: { searchParams: Promise<{ role?: string }> }) {
   const user = await getCurrentUser();
@@ -21,7 +23,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
         </>
       }
     >
-      <RegisterForm initialRole={role} />
+      <RegisterForm initialRole={role} googleConfigured={googleConfigured()} />
     </AuthShell>
   );
 }

@@ -16,7 +16,7 @@ export default async function EditBookPage({ params }: { params: Promise<{ id: s
   if (!user) redirect("/login");
   const rows = await query<BookForForm & { slug: string }>(
     `select id, title, subtitle, description, genre, tags, language, price_kobo, is_free, pages, samples,
-       cover_file_id, manuscript_file_id, manuscript_name, status, slug
+       chapters, allow_download, cover_file_id, manuscript_file_id, manuscript_name, status, slug
      from books where id = $1 and author_id = $2`,
     [id, user.id],
   );
@@ -44,7 +44,11 @@ export default async function EditBookPage({ params }: { params: Promise<{ id: s
         </div>
       </div>
       <BookForm
-        book={{ ...book, samples: (book.samples as unknown as { title: string; content: string }[]) ?? [] }}
+        book={{
+          ...book,
+          samples: (book.samples as unknown as { title: string; content: string }[]) ?? [],
+          chapters: (book.chapters as unknown as { title: string; content: string }[]) ?? [],
+        }}
         ownerId={user.id}
         blobUploads={blobConfigured()}
       />

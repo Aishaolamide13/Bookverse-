@@ -22,6 +22,9 @@ export type User = {
   avatar_file_id: string | null;
   city: string;
   website: string;
+  email_verified?: boolean;
+  is_admin?: boolean;
+  mimo_prefs?: Record<string, unknown>;
   created_at: string;
 };
 

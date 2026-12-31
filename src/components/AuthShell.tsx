@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { Mascot } from "./Mascot";
-import { MimoGreeter } from "./MimoGreeter";
 
 export function AuthShell({
   children,
@@ -45,7 +44,6 @@ export function AuthShell({
           </div>
         </div>
       </div>
-      <MimoGreeter />
       <style>{`
         @media (max-width: 880px) {
           .auth-grid { grid-template-columns: 1fr !important; }

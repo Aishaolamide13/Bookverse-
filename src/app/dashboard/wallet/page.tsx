@@ -7,6 +7,7 @@ import { formatMoney, humanDate } from "@/lib/money";
 import { Icon } from "@/components/Icon";
 import { EmptyState } from "@/components/Ui";
 import { ROLE_INFO } from "@/lib/constants";
+import { MimoSignal } from "@/components/mimo/MimoSignal";
 
 export const metadata = { title: "Wallet" };
 export const dynamic = "force-dynamic";
@@ -50,14 +51,17 @@ export default async function WalletPage() {
   );
   const hasLive = entries.some((e) => e.mode === "live");
   const testFunds = !hasLive;
+  const latest = entries[0];
+  const recentEntry = latest && Date.now() - new Date(latest.created_at).getTime() < 24 * 60 * 60 * 1000 ? latest : null;
 
   return (
     <>
+      {recentEntry && <MimoSignal event="wallet_update" once={`wallet:${recentEntry.id}`} />}
       <div className="main-head">
         <div>
           <div className="eyebrow" style={{ marginBottom: 8 }}>Earnings · {ROLE_INFO[user.primary_role]?.label ?? user.primary_role}</div>
           <h1>Wallet</h1>
-          <p className="muted" style={{ marginTop: 6 }}>Every kobo follows a double-entry ledger. Read-only and auditable.</p>
+          <p className="muted" style={{ marginTop: 6 }}>Each sale is recorded twice so the numbers always match. The record cannot be edited by hand.</p>
         </div>
         <Link href="/dashboard/books" className="btn btn-ghost btn-sm"><Icon name="book" size={14} /> My books</Link>
       </div>
@@ -66,8 +70,8 @@ export default async function WalletPage() {
         <div className="notice" style={{ marginBottom: 18, borderColor: "#e6cfa4", background: "#fbf1dc" }}>
           <span style={{ fontSize: 18 }}>🧪</span>
           <div>
-            <b>Test funds — not withdrawable.</b>{" "}
-            This beta records simulated sales so the ledger can be checked end to end. No payout provider is connected, and withdrawals are switched off.
+            <b>Demo money — not real, and cannot be withdrawn.</b>{" "}
+            Sales in this beta are simulated so the money record can be tested. No payout service is connected yet, and withdrawals are switched off.
             {hasLive && " Some live entries exist; they are marked in the list."}
           </div>
         </div>
@@ -102,24 +106,24 @@ export default async function WalletPage() {
             <button className="btn btn-sm" disabled style={{ background: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.18)", color: "#f0dfc7", cursor: "not-allowed" }}>
               <Icon name="wallet" size={14} /> Withdraw
             </button>
-            <span className="tiny" style={{ color: "#e7d1b3", opacity: 0.9 }}>Withdrawals need a payout provider and live Paystack keys.</span>
+            <span className="tiny" style={{ color: "#e7d1b3", opacity: 0.9 }}>Withdrawals will open when live payments and payouts are connected.</span>
           </div>
         </div>
 
         <div className="card card-pad stack" style={{ gap: 12 }}>
           <div className="spread">
-            <span className="eyebrow">How the money moves</span>
+            <span className="eyebrow">Where the money goes</span>
             <Icon name="shield" size={15} style={{ color: "var(--sage)" }} />
           </div>
           <div className="stack" style={{ gap: 9 }}>
             <div className="spread small"><span className="muted">Book price (gross)</span><b>{formatMoney(Number(sales[0]?.gross ?? 0))}</b></div>
             <div className="spread small"><span className="muted">Author share (85%)</span><b>{formatMoney(wallet.lifetime)}</b></div>
             <div className="spread small"><span className="muted">Platform share (15%)</span><b>{formatMoney(Number(sales[0]?.gross ?? 0) - wallet.lifetime)}</b></div>
-            <div className="spread small"><span className="muted">Ledger mode</span><span className={`tag ${testFunds ? "tag-warn" : "tag-good"}`}>{testFunds ? "Test" : "Live"}</span></div>
+            <div className="spread small"><span className="muted">Money type</span><span className={`tag ${testFunds ? "tag-warn" : "tag-good"}`}>{testFunds ? "Test" : "Live"}</span></div>
           </div>
           <hr className="hr" style={{ margin: "4px 0" }} />
           <p className="tiny muted" style={{ lineHeight: 1.65 }}>
-            Each sale posts one balanced transaction: cash in, author share out, platform fee out. Debits equal credits. Nothing is edited by hand.
+            Each sale records the full price, the author’s 85% and BookVerse’s 15%. Nothing is edited by hand.
           </p>
         </div>
       </div>

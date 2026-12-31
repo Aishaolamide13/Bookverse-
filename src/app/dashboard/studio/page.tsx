@@ -26,7 +26,7 @@ export default async function StudioPage() {
         <div>
           <div className="eyebrow" style={{ marginBottom: 8 }}>BookVerse Creative</div>
           <h1>Creative Studio</h1>
-          <p className="muted" style={{ marginTop: 6 }}>Cover art, launch posters, quote tiles and ads. A real editor, not a mockup.</p>
+          <p className="muted" style={{ marginTop: 6 }}>Make cover art, launch posters, quote tiles and ads. Edit everything, then download it.</p>
         </div>
         <div className="row" style={{ gap: 8 }}>
           <Link href="/dashboard/studio/planner" className="btn btn-ghost btn-sm"><Icon name="calendar" size={14} /> Marketing planner</Link>
@@ -71,13 +71,13 @@ export default async function StudioPage() {
         </div>
         <div className="card card-pad">
           <Icon name="arrow" size={20} style={{ color: "var(--clay)" }} />
-          <h3 style={{ fontSize: 19, marginTop: 8 }}>Canva, honestly</h3>
-          <p className="small muted" style={{ marginTop: 5 }}>No Canva account is connected. Export a PNG and open Canva yourself when you need it. We never show a fake link.</p>
+          <h3 style={{ fontSize: 19, marginTop: 8 }}>Using Canva?</h3>
+          <p className="small muted" style={{ marginTop: 5 }}>Download a PNG here and open it in Canva yourself. BookVerse does not connect to a Canva account.</p>
         </div>
         <div className="card card-pad">
           <Icon name="shield" size={20} style={{ color: "var(--clay)" }} />
           <h3 style={{ fontSize: 19, marginTop: 8 }}>Your images stay yours</h3>
-          <p className="small muted" style={{ marginTop: 5 }}>Uploads go to private storage and are only served to your signed-in account. Keep the rights to everything you add.</p>
+          <p className="small muted" style={{ marginTop: 5 }}>Uploads are stored privately and shown only to your signed-in account. You keep the rights to everything you add.</p>
         </div>
       </div>
     </>

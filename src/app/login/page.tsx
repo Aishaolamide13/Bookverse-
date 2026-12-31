@@ -2,13 +2,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { AuthShell } from "@/components/AuthShell";
+import { googleConfigured } from "@/lib/google";
 import { LoginForm } from "./LoginForm";
 
 export const metadata = { title: "Sign in" };
+export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ google?: string; next?: string }> }) {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
+  const { google, next } = await searchParams;
   return (
     <AuthShell
       title="Welcome back."
@@ -20,7 +23,7 @@ export default async function LoginPage() {
         </>
       }
     >
-      <LoginForm />
+      <LoginForm googleConfigured={googleConfigured()} googleStatus={google} next={next} />
     </AuthShell>
   );
 }

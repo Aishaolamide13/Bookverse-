@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { Mascot } from "@/components/Mascot";
 import { relativeTime } from "@/lib/money";
+import { emitMimoEvent } from "@/components/mimo/MimoContext";
 
 type Conversation = { id: string; title: string; created_at: string; updated_at: string; count?: number };
 type Message = { id: string; role: "user" | "assistant"; content: string; created_at: string };
@@ -106,6 +107,14 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
     void loadConversations();
   }, [loadConversations]);
 
+  // Grow the message box with the text, like a chat app.
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [draft]);
+
   const openConversation = useCallback(async (id: string) => {
     const token = ++seq.current;
     setActiveId(id);
@@ -162,6 +171,8 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
     if (!content || sending) return;
     setSending(true);
     setError(null);
+    emitMimoEvent("thinking");
+    let hadError = false;
     let conversationId = activeId;
     try {
       if (!conversationId) {
@@ -188,6 +199,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
       });
       const data = await res.json();
       if (!res.ok) {
+        hadError = true;
         setError({ message: data.error || "Mimo could not answer.", code: data.code, retryable: data.retryable });
         if (data.userMessage) {
           setMessages((current) => current.map((m) => (m.id === optimistic.id ? data.userMessage : m)));
@@ -203,9 +215,11 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
       }
       void loadConversations();
     } catch (err) {
+      hadError = true;
       setError({ message: err instanceof Error ? err.message : "Mimo could not answer.", retryable: true });
     } finally {
       setSending(false);
+      emitMimoEvent(hadError ? "error" : "idle");
     }
   }
 
@@ -347,7 +361,10 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
       <div className="chat-main">
         <div className="spread" style={{ padding: "12px 18px", borderBottom: "1px solid var(--line)", gap: 10 }}>
           <div className="row" style={{ gap: 8, minWidth: 0 }}>
-            <button className="icon-btn only-mobile" aria-label="Open conversations" onClick={() => setHistoryOpen(true)} style={{ width: 32, height: 32 }}>
+            <Link href="/dashboard" className="icon-btn only-mobile chat-back" aria-label="Back to dashboard" style={{ width: 34, height: 34, flex: "none" }}>
+              <Icon name="back" size={16} />
+            </Link>
+            <button className="icon-btn only-mobile" aria-label="Open conversations" onClick={() => setHistoryOpen(true)} style={{ width: 34, height: 34, flex: "none" }}>
               <Icon name="menu" size={15} />
             </button>
             <Mascot size={30} mood={sending ? "think" : "happy"} />
@@ -362,7 +379,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
                 <div className="serif" style={{ fontSize: 17, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {active?.title ?? "New chat"}
                 </div>
-                <div className="tiny muted">Mimo · Gemini · saved to your account</div>
+                <div className="tiny muted">Mimo · writing assistant · saved to your account</div>
               </div>
             )}
           </div>
@@ -390,8 +407,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
             <div className="notice notice-bad" style={{ flexDirection: "column", alignItems: "stretch" }}>
               <b>The AI key is not set on this server.</b>
               <span className="tiny" style={{ lineHeight: 1.7 }}>
-                The owner must add <code>GEMINI_API_KEY</code> to the server environment (for local development: <code>.env.local</code>; for Vercel: Project → Settings → Environment Variables), then restart the app.
-                Create a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>aistudio.google.com/app/apikey</a>.
+                Add one key to the server environment: <code>GEMINI_API_KEY</code> (free at <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{ textDecoration: "underline" }}>aistudio.google.com/app/apikey</a>), or an OpenAI-compatible key such as <code>OPENROUTER_API_KEY</code>, <code>GROQ_API_KEY</code> or <code>DEEPSEEK_API_KEY</code>. For Vercel: Project → Settings → Environment Variables. Then restart the app.
                 No replies are invented while the key is missing.
               </span>
             </div>
@@ -498,7 +514,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
               className="chat-input"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder={configured ? "Ask about plot, characters, blurbs, publishing or marketing…" : "Configure GEMINI_API_KEY to chat with Mimo…"}
+              placeholder={configured ? "Ask about plot, characters, blurbs, publishing or marketing…" : "The assistant is not switched on yet. Please try again later."}
               maxLength={8000}
               rows={1}
               disabled={sending}
@@ -514,7 +530,7 @@ export function ChatClient({ configured, userName }: { configured: boolean; user
             </button>
           </div>
           <div className="spread" style={{ marginTop: 6 }}>
-            <span className="tiny muted">Enter sends · Shift+Enter adds a line · Saved automatically</span>
+            <span className="tiny muted chat-hint">Enter sends · Shift+Enter adds a line · Saved automatically</span>
             <span className="tiny muted hide-mobile"><Link href="/dashboard/studio" style={{ textDecoration: "underline" }}>Open the Studio</Link></span>
           </div>
         </div>

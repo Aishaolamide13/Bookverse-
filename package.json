@@ -2,6 +2,9 @@
   "name": "bookverse",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "description": "BookVerse — a beautiful home for books, authors and readers everywhere.",
   "scripts": {
     "dev": "next dev",

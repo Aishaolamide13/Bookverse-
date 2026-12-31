@@ -129,7 +129,7 @@ provider keys matter in production.
 | `PAYSTACK_SECRET_KEY` | For payments | `sk_test_…` or `sk_live_…`; server only |
 | `PAYSTACK_PUBLIC_KEY` | For payments | `pk_test_…` or `pk_live_…`; shown only to indicate configured state |
 | `PAYSTACK_WEBHOOK_SECRET` | Optional | Only if a separate webhook secret is configured in Paystack |
-| `GEMINI_API_KEY` | For AI | Google AI Studio key; server only, never `NEXT_PUBLIC_` |
+| `GEMINI_API_KEY` | For AI | Google AI Studio key; server only, never `NEXT_PUBLIC_`. Any one of `OPENROUTER_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `OPENAI_API_KEY` or `AI_API_KEY` + `AI_BASE_URL` + `AI_MODEL` also works |
 | `GEMINI_MODEL` | Optional | Defaults to `gemini-2.5-flash`, falls back to `gemini-2.0-flash` |
 | `BLOB_READ_WRITE_TOKEN` | For big uploads | Private Vercel Blob store token. Manuscripts over 3.5 MB upload from the browser to Blob, so the 4.5 MB function body limit does not apply |
 | `SEED_TOKEN` | Optional | Reserved for controlled seeding on a hosted instance |

@@ -68,7 +68,7 @@ export const getCurrentUser = cache(async (): Promise<User | null> => {
     if (!token) return null;
     const rows = await query<User>(
       `select u.id, u.email, u.name, u.pen_name, u.slug, u.roles, u.primary_role,
-         u.bio, u.city, u.website, u.avatar_file_id, u.created_at
+         u.bio, u.city, u.website, u.avatar_file_id, u.email_verified, u.is_admin, u.mimo_prefs, u.created_at
        from sessions s join users u on u.id = s.user_id
        where s.token_hash = $1 and s.expires_at > now() limit 1`,
       [hashToken(token)],

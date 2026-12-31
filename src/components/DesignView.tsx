@@ -67,8 +67,15 @@ export function ElementBody({ el }: { el: DesignElement }) {
   }
   if (el.type === "image") {
     return el.src ? (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={el.src} alt="" draggable={false} style={{ width: "100%", height: "100%", objectFit: el.fit ?? "cover", borderRadius: el.radius ?? 0 }} />
+      <div style={{ width: "100%", height: "100%", overflow: "hidden", borderRadius: el.radius ?? 0 }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={el.src}
+          alt=""
+          draggable={false}
+          style={{ width: "100%", height: "100%", objectFit: el.fit ?? "cover", borderRadius: el.radius ?? 0, transform: `scale(${el.zoom ?? 1})`, transformOrigin: "center center" }}
+        />
+      </div>
     ) : (
       <div
         style={{

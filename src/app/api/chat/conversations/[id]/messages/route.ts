@@ -1,6 +1,6 @@
 import { newId, query } from "@/lib/db";
 import { guard, handleError, json, ApiError, readJson, assertSameOrigin } from "@/lib/http";
-import { askGemini, GeminiError, geminiConfigured, type ChatTurn } from "@/lib/gemini";
+import { askGemini, GeminiError, geminiConfigured, MISSING_KEY_MESSAGE, type ChatTurn } from "@/lib/gemini";
 
 type MessageRow = { id: string; role: "user" | "assistant"; content: string; created_at: string };
 
@@ -62,7 +62,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return json(
         {
           ok: false,
-          error: "The writing assistant needs a Gemini API key. Add GEMINI_API_KEY to the server environment and restart BookVerse.",
+          error: MISSING_KEY_MESSAGE,
           code: "unconfigured",
           userMessage,
           retryable: false,

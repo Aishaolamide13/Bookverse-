@@ -6,6 +6,8 @@ import { upload } from "@vercel/blob/client";
 import { GENRES } from "@/lib/constants";
 import { Icon } from "./Icon";
 import { Mascot } from "./Mascot";
+import { MIN_DESCRIPTION, publishProblems } from "@/lib/books";
+import { emitMimoEvent } from "@/components/mimo/MimoContext";
 
 type Sample = { title: string; content: string };
 
@@ -21,6 +23,8 @@ export type BookForForm = {
   is_free: boolean;
   pages: number;
   samples: Sample[];
+  chapters: Sample[];
+  allow_download: boolean;
   cover_file_id: string | null;
   manuscript_file_id: string | null;
   manuscript_name: string;
@@ -58,7 +62,7 @@ function sendBook(
         return;
       }
       if (xhr.status === 413) {
-        reject(new Error("This file is too large for the server. Try a smaller manuscript, or host BookVerse somewhere without a small upload limit."));
+        reject(new Error("This file is too large for the server. Try a smaller manuscript, or upload the manuscript from the book page."));
         return;
       }
       reject(new Error(data.error || `Could not save the book (error ${xhr.status}).`));
@@ -90,6 +94,8 @@ export function BookForm({
   const [price, setPrice] = useState(book && book.price_kobo ? String(book.price_kobo / 100) : "");
   const [isFree, setIsFree] = useState(book?.is_free ?? false);
   const [samples, setSamples] = useState<Sample[]>(book?.samples?.length ? book.samples : [{ title: "Chapter one", content: "" }]);
+  const [chapters, setChapters] = useState<Sample[]>(book?.chapters ?? []);
+  const [allowDownload, setAllowDownload] = useState(book?.allow_download ?? false);
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [manuscriptFile, setManuscriptFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(book?.cover_file_id ? `/api/files/${book.cover_file_id}` : null);
@@ -99,6 +105,13 @@ export function BookForm({
   const [saved, setSaved] = useState(false);
   const coverInput = useRef<HTMLInputElement>(null);
   const manuscriptInput = useRef<HTMLInputElement>(null);
+  const problems = publishProblems({
+    title,
+    description,
+    cover_file_id: coverFile ? "new" : book?.cover_file_id ?? null,
+    manuscript_file_id: manuscriptFile ? "new" : book?.manuscript_file_id ?? null,
+    samples: samples.filter((s) => s.content.trim()),
+  });
 
   function pickCover(file: File | undefined) {
     if (!file) return;
@@ -134,7 +147,7 @@ export function BookForm({
     if (busy) return;
     setError("");
     if (!title.trim()) return setError("Give the book a title.");
-    if (description.trim().length < 30) return setError("Write at least 30 characters of description.");
+    if (description.trim().length < MIN_DESCRIPTION) return setError(`Write at least ${MIN_DESCRIPTION} characters of description so readers know what the book is about.`);
     if (!isFree && (!price || Number(price) < 100)) return setError("Set a price of at least ₦100, or mark the book free.");
     setBusy(true);
     setProgress(0);
@@ -150,6 +163,8 @@ export function BookForm({
       form.set("is_free", String(isFree));
       form.set("price", price || "0");
       form.set("samples", JSON.stringify(samples.filter((s) => s.content.trim())));
+      form.set("chapters", JSON.stringify(chapters.filter((s) => s.content.trim())));
+      form.set("allow_download", String(allowDownload));
       if (coverFile) form.set("cover", coverFile);
       if (manuscriptFile) {
         // Large manuscripts go straight to private Blob, so a serverless
@@ -175,10 +190,12 @@ export function BookForm({
 
       await sendBook(book ? `/api/books/${book.id}` : "/api/books", book ? "PATCH" : "POST", form, setProgress);
       setSaved(true);
+      emitMimoEvent("upload_success");
       router.push("/dashboard/books");
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save the book.");
+      emitMimoEvent("failed_upload");
       setBusy(false);
       setProgress(null);
     }
@@ -271,6 +288,62 @@ export function BookForm({
           ))}
         </div>
 
+        <div className="card card-pad stack" style={{ gap: 14 }}>
+          <div className="spread">
+            <h2 style={{ fontSize: 23 }}>Read inside BookVerse</h2>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setChapters((c) => [...c, { title: `Chapter ${c.length + 1}`, content: "" }])}
+              disabled={chapters.length >= 40}
+            >
+              <Icon name="plus" size={14} /> Add chapter
+            </button>
+          </div>
+          <p className="hint">
+            Paste the full book here, chapter by chapter, so readers can read it page by page inside the app. Optional. If you leave this empty, readers see the manuscript file you uploaded.
+          </p>
+          {chapters.map((chapter, i) => (
+            <div key={i} className="soft" style={{ padding: 14 }}>
+              <div className="row" style={{ marginBottom: 8 }}>
+                <input
+                  className="input"
+                  style={{ background: "var(--paper)" }}
+                  value={chapter.title}
+                  onChange={(e) => setChapters((c) => c.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
+                  placeholder={`Chapter ${i + 1}`}
+                  maxLength={120}
+                />
+                <button
+                  type="button"
+                  className="icon-btn"
+                  aria-label="Remove chapter"
+                  onClick={() => setChapters((c) => c.filter((_, j) => j !== i))}
+                >
+                  <Icon name="trash" size={15} />
+                </button>
+              </div>
+              <textarea
+                className="textarea"
+                rows={5}
+                value={chapter.content}
+                onChange={(e) => setChapters((c) => c.map((x, j) => (j === i ? { ...x, content: e.target.value } : x)))}
+                placeholder="Paste the chapter text…"
+                maxLength={60000}
+              />
+            </div>
+          ))}
+          <label className="row small" style={{ gap: 8, alignItems: "flex-start" }}>
+            <input type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} style={{ marginTop: 3 }} />
+            <span>
+              <b>Let readers download my manuscript file</b>
+              <span className="tiny muted" style={{ display: "block", marginTop: 2 }}>
+                Off by default. When off, readers can read the book inside BookVerse but cannot download the file.
+              </span>
+            </span>
+          </label>
+        </div>
+
         <div className="card card-pad stack" style={{ gap: 12 }}>
           <h2 style={{ fontSize: 23 }}>Price</h2>
           <div className="row wrap" style={{ gap: 10 }}>
@@ -284,10 +357,10 @@ export function BookForm({
                 <span style={{ fontFamily: "var(--font-display)", fontSize: 22 }}>₦</span>
                 <input id="price" className="input" type="number" min={100} step="50" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="3500" />
               </div>
-              <span className="hint">Authors receive 85% of each sale. Currency follows the payment account.</span>
+              <span className="hint">Authors receive 85% of each sale; BookVerse keeps 15%. Prices show in Naira.</span>
             </div>
           ) : (
-            <p className="small muted">Free books are open to every signed-in reader. You keep full rights.</p>
+            <p className="small muted">Free books: every signed-in reader can read and download the full manuscript. You keep full rights.</p>
           )}
         </div>
       </div>
@@ -322,8 +395,25 @@ export function BookForm({
           <hr className="hr" />
           <div className="row" style={{ gap: 8, alignItems: "flex-start" }}>
             <Icon name="shield" size={15} style={{ color: "var(--sage)", flex: "none", marginTop: 2 }} />
-            <span className="tiny muted">Your manuscript is stored privately. Only you and readers who pay can download it.</span>
+            <span className="tiny muted">Your manuscript is stored privately. Only you and readers who pay can open it. Downloads stay off unless you allow them.</span>
           </div>
+        </div>
+
+        <div className={`card card-pad stack ${problems.length ? "" : "check-ok"}`} style={{ gap: 8, padding: 16 }}>
+          <b className="small">Ready to publish?</b>
+          {problems.length === 0 ? (
+            <span className="small ready-line"><Icon name="check" size={14} /> This book meets all publishing rules.</span>
+          ) : (
+            <>
+              <span className="tiny muted">A book can be saved as a draft at any time. It needs all of these before it can be published:</span>
+              <ul className="check-list">
+                {problems.map((problem) => (
+                  <li key={problem}>{problem}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <span className="tiny muted">Publishing rules: cover, a description of at least {MIN_DESCRIPTION} characters, the full manuscript and one sample chapter with text. Paid books stay locked until Paystack confirms payment; sample chapters stay free for everyone.</span>
         </div>
 
         {error && <div className="notice notice-bad">{error}</div>}

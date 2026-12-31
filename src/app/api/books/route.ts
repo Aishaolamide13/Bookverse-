@@ -3,6 +3,7 @@ import { guard, handleError, json, ApiError, cleanText, optionalText, rateLimit 
 import { storeBlobFile, storeFile } from "@/lib/uploads";
 import { parsePriceInput } from "@/lib/money";
 import { GENRES } from "@/lib/constants";
+import { chapterList } from "@/lib/books";
 
 export const runtime = "nodejs";
 
@@ -64,6 +65,15 @@ export async function POST(req: Request) {
       .filter(Boolean)
       .slice(0, 8);
     const samples = parseSamples(form.get("samples"));
+    let chapters: { title: string; content: string }[] = [];
+    if (form.has("chapters")) {
+      try {
+        chapters = chapterList(JSON.parse(String(form.get("chapters") || "[]")));
+      } catch {
+        throw new ApiError("Chapters are not valid.");
+      }
+    }
+    const allowDownload = form.get("allow_download") === "true" || form.get("allow_download") === "on";
 
     const coverEntry = form.get("cover");
     const manuscriptEntry = form.get("manuscript");
@@ -88,9 +98,9 @@ export async function POST(req: Request) {
     const slug = await uniqueSlug(title);
     await query(
       `insert into books (id, author_id, title, slug, subtitle, description, genre, tags, language, cover_file_id,
-        manuscript_file_id, manuscript_name, samples, price_kobo, is_free, status, pages)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,'draft',$16)`,
-      [id, user.id, title, slug, subtitle, description, genre, tags, language, cover?.id ?? null, manuscript?.id ?? null, manuscript?.name ?? "", JSON.stringify(samples), price, isFree, pages],
+        manuscript_file_id, manuscript_name, samples, chapters, allow_download, price_kobo, is_free, status, pages)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'draft',$18)`,
+      [id, user.id, title, slug, subtitle, description, genre, tags, language, cover?.id ?? null, manuscript?.id ?? null, manuscript?.name ?? "", JSON.stringify(samples), JSON.stringify(chapters), allowDownload, price, isFree, pages],
     );
     if (!user.roles.includes("author")) {
       await query("update users set roles = array_append(roles, 'author') where id = $1 and not ('author' = any(roles))", [user.id]);

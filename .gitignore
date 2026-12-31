@@ -15,3 +15,8 @@ coverage
 tools/
 .vercel
 .env*
+
+# Local backup archives and test screenshots (not part of the source)
+backups/
+/proof-*.png
+/stage1-*.png

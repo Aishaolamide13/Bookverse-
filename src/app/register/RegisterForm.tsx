@@ -2,18 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ROLES } from "@/lib/roles";
 import { ROLE_INFO } from "@/lib/constants";
+import { PasswordField } from "@/components/PasswordField";
+import { GoogleButton } from "@/components/GoogleButton";
+import { Icon } from "@/components/Icon";
 
-export function RegisterForm({ initialRole }: { initialRole?: string }) {
+export function RegisterForm({ initialRole, googleConfigured = false }: { initialRole?: string; googleConfigured?: boolean }) {
   const router = useRouter();
   const start = initialRole && (ROLES as readonly string[]).includes(initialRole) ? [initialRole] : ["reader"];
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [roles, setRoles] = useState<string[]>(start);
+  const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [verifyLink, setVerifyLink] = useState("");
+  const [sentByEmail, setSentByEmail] = useState(false);
 
   function toggle(role: string) {
     setRoles((current) => (current.includes(role) ? current.filter((r) => r !== role) : [...current, role]));
@@ -26,6 +33,10 @@ export function RegisterForm({ initialRole }: { initialRole?: string }) {
       setError("Choose at least one role.");
       return;
     }
+    if (!agreed) {
+      setError("Please accept the Terms and Privacy Policy to continue.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -36,6 +47,18 @@ export function RegisterForm({ initialRole }: { initialRole?: string }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not create your account.");
+      if (data.verifyLink) {
+        setVerifyLink(data.verifyLink);
+        setSentByEmail(false);
+        setBusy(false);
+        return;
+      }
+      if (data.verificationSent) {
+        setSentByEmail(true);
+        setVerifyLink("sent");
+        setBusy(false);
+        return;
+      }
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
@@ -44,8 +67,42 @@ export function RegisterForm({ initialRole }: { initialRole?: string }) {
     }
   }
 
+  if (verifyLink) {
+    return (
+      <div className="stack" style={{ gap: 14 }}>
+        <div className="notice notice-good">
+          <Icon name="mail" size={17} style={{ flex: "none", marginTop: 1 }} />
+          <div>
+            <b>One last step: confirm your email.</b>
+            <p className="small" style={{ marginTop: 4 }}>
+              {sentByEmail
+                ? `We sent a confirmation link to ${email}. Open it to finish setting up your account.`
+                : "Email delivery is not connected yet, so your confirmation link is shown here. Open it to confirm your address."}
+            </p>
+          </div>
+        </div>
+        {verifyLink !== "sent" && (
+          <Link href={verifyLink} className="btn btn-block">
+            Confirm my email
+          </Link>
+        )}
+        <button
+          type="button"
+          className="btn btn-ghost btn-block"
+          onClick={() => {
+            router.push("/dashboard");
+            router.refresh();
+          }}
+        >
+          Go to my dashboard
+        </button>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={submit} className="stack" style={{ gap: 13 }}>
+      <GoogleButton configured={googleConfigured} />
       <div className="field">
         <label className="label" htmlFor="name">Full name</label>
         <input id="name" className="input" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Amaka Obi" autoComplete="name" />
@@ -54,10 +111,15 @@ export function RegisterForm({ initialRole }: { initialRole?: string }) {
         <label className="label" htmlFor="email">Email</label>
         <input id="email" className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" />
       </div>
-      <div className="field">
-        <label className="label" htmlFor="password">Password</label>
-        <input id="password" className="input" type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" autoComplete="new-password" />
-      </div>
+      <PasswordField
+        id="password"
+        value={password}
+        onChange={setPassword}
+        minLength={8}
+        autoComplete="new-password"
+        placeholder="At least 8 characters"
+        hint="Use 8 or more characters."
+      />
       <div className="field">
         <span className="label">Your roles</span>
         <div className="row wrap" style={{ gap: 7 }}>
@@ -72,9 +134,9 @@ export function RegisterForm({ initialRole }: { initialRole?: string }) {
                 aria-pressed={active}
                 style={{
                   cursor: "pointer",
-                  background: active ? "#3b2a1e" : "#f1e5d3",
-                  color: active ? "#fbf4e7" : "#6b4f37",
-                  borderColor: active ? "#3b2a1e" : "#e6d6bf",
+                  background: active ? "var(--espresso)" : "var(--paper-2)",
+                  color: active ? "#fbf4e7" : "var(--ink-soft)",
+                  borderColor: active ? "var(--espresso)" : "var(--line-strong)",
                 }}
               >
                 {ROLE_INFO[role]?.emoji} {ROLE_INFO[role]?.label ?? role}
@@ -84,12 +146,19 @@ export function RegisterForm({ initialRole }: { initialRole?: string }) {
         </div>
         <span className="hint">The first role you pick shapes your dashboard. Add or change roles in your profile.</span>
       </div>
+      <label className="row" style={{ gap: 10, alignItems: "flex-start", fontSize: 13.5 }}>
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} style={{ marginTop: 3, width: 18, height: 18, flex: "none" }} />
+        <span>
+          I agree to the <Link href="/terms" style={{ textDecoration: "underline" }}>Terms of Use</Link> and the{" "}
+          <Link href="/privacy" style={{ textDecoration: "underline" }}>Privacy Policy</Link>.
+        </span>
+      </label>
       {error && <div className="error-text" role="alert">{error}</div>}
       <button className="btn btn-block btn-lg" type="submit" disabled={busy}>
         {busy ? "Creating your account…" : "Create my BookVerse account"}
       </button>
       <p className="tiny muted">
-        By joining you agree to keep BookVerse a kind place for readers and writers. Test-mode wallet balances are not real money.
+        We will send you a link to confirm your email. You need a confirmed email before you can publish a book.
       </p>
     </form>
   );

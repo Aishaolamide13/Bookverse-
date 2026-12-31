@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B: The Reading Room · BookVerse redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&family=Work+Sans:wght@400..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="deck.css">
+<style>
+body {
+  --deck: #E3D8C3; --d-ink: #1F1D24; --d-muted: #5A5144;
+  --ink: #171A2B; --ink-soft: #3A3540; --green: #1F3D36; --ox: #6E1F2C; --gold: #E0A83A; --paper: #F7F1E3; --paper2: #EFE6D2;
+  --display: 'Playfair Display', Georgia, 'Times New Roman', serif; --read: 'Merriweather', Georgia, serif; --ui: 'Work Sans', system-ui, sans-serif;
+  --nav-bg: #F7F1E3; --nav-fg: #51493F; --nav-on: #6E1F2C; --nav-line: #D8CBB2;
+  background-image: var(--grain);
+}
+.deck-head h1 { font-weight: 800; letter-spacing: -.028em; }
+.deck-head h1 em { color: #6E1F2C; font-weight: 700; }
+body.single { background-image: none; }
+.torn.flip { transform: rotate(180deg); }
+.torn.green { background: var(--green); }
+.torn.ink { background: var(--ink); }
+
+/* top bars */
+.top { position: relative; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px 10px; }
+.top--paper { background-color: var(--paper); background-image: var(--grain); border-bottom: 1px solid #DED2BC; }
+.brand { display: inline-flex; align-items: center; gap: 9px; font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -.015em; color: var(--ink); }
+.brand .seal { width: 34px; height: 34px; font-size: 14px; }
+.iconb { width: 40px; height: 40px; flex: none; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid currentColor; border-radius: 50%; }
+.sec { padding: 28px 0 30px; }
+.h2 { font-family: var(--display); font-weight: 800; font-size: 33px; line-height: 1.02; letter-spacing: -.024em; margin: 6px 0 8px; text-wrap: balance; }
+.k { color: var(--ox); }
+.lead { margin-bottom: 18px; }
+.cta-col { display: grid; gap: 10px; margin-top: 18px; }
+
+/* ───────── HOME ───────── */
+.open { position: relative; }
+.open-fig { position: relative; height: 312px; overflow: hidden; }
+.open-fig img { width: 100%; height: 100%; object-fit: cover; object-position: center 60%; }
+.open-fig .torn { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; }
+.open-fig .seal { position: absolute; top: 16px; right: 16px; z-index: 3; width: 80px; height: 80px; font-size: 13px; transform: rotate(7deg); }
+.open-card { position: relative; z-index: 5; margin: -50px 0 0 18px; width: 212px; background-color: #FBF6E9; background-image: var(--grain); border: 1px solid #D6C8AD; border-radius: 3px; padding: 11px 14px 13px; transform: rotate(-2deg); box-shadow: 0 16px 26px rgba(30,20,10,.26); font-family: 'Courier New', monospace; color: #241F24; }
+.oc-top { display: block; font-weight: 700; font-size: 9px; letter-spacing: .13em; color: var(--ox); border-bottom: 1px solid rgba(110,31,44,.4); padding-bottom: 5px; margin-bottom: 7px; }
+.oc-line { display: flex; align-items: baseline; gap: 6px; font-size: 12.5px; font-weight: 700; margin-top: 4px; }
+.oc-line i { font-style: normal; font-weight: 400; font-size: 8.5px; letter-spacing: .14em; color: #7d6c5b; width: 42px; flex: none; }
+.oc-line b { flex: 1; border-bottom: 1px dotted #8b7a66; padding-bottom: 1px; }
+.open-copy { padding: 20px 18px 0; }
+.open-copy h1 { font-family: var(--display); font-weight: 800; font-size: 44px; line-height: .99; letter-spacing: -.028em; color: var(--ink); margin: 10px 0 12px; text-wrap: balance; }
+.open-copy h1 em { color: var(--ox); font-style: italic; font-weight: 700; }
+.open .cta-col .stamp { color: var(--ox); }
+
+/* spine tabs on a shelf */
+.stabs { display: flex; gap: 3px; align-items: flex-end; overflow-x: auto; padding-top: 8px; scrollbar-width: none; }
+.stabs::-webkit-scrollbar, .shelf-row::-webkit-scrollbar { display: none; }
+.stab { position: relative; flex: none; height: 36px; padding: 0 15px; display: inline-flex; align-items: center; border-radius: 3px 3px 0 0; background-color: var(--c); background-image: var(--grain); color: #F7F1E3; font-family: var(--display); font-weight: 600; font-size: 13.5px; letter-spacing: .01em; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -6px 8px -6px rgba(0,0,0,.6); }
+.stab::before, .stab::after { content: ""; position: absolute; top: 6px; bottom: 6px; width: 1px; background: rgba(247,241,227,.55); }
+.stab::before { left: 7px; } .stab::after { right: 7px; }
+.stab.on { height: 43px; margin-top: -7px; background: linear-gradient(180deg, #F1BF5C, var(--gold) 55%, #C1871F); color: #241A0D; box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 -4px 12px rgba(224,168,58,.25); }
+.stab.on::before, .stab.on::after { background: rgba(60,38,10,.35); }
+.stab-shelf { height: 10px; border-radius: 0 0 4px 4px; }
+.shelf-row { display: flex; gap: 10px; overflow-x: auto; padding: 14px 0 0; scrollbar-width: none; }
+.bk { flex: none; width: 100px; }
+.bk .cover { z-index: 1; }
+.bk-board { display: block; height: 11px; width: calc(100% + 10px); margin-left: -5px; margin-top: -1px; border-radius: 1px 1px 3px 3px; position: relative; z-index: 0; }
+.bk-m { margin-top: 10px; }
+.bk-m b { display: block; font-family: var(--display); font-weight: 700; font-size: 15.5px; line-height: 1.15; }
+.bk-m span { display: block; font-size: 12.5px; color: #74675a; margin-top: 3px; }
+.bk-m em { display: inline-block; font-style: normal; font-weight: 700; font-size: 12.5px; color: var(--ox); margin-top: 4px; }
+.more { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; font-weight: 600; font-size: 15px; color: var(--ox); border-bottom: 1px solid rgba(110,31,44,.4); padding-bottom: 2px; }
+
+/* editorial spread */
+.spread-fig { position: relative; height: 232px; overflow: hidden; }
+.spread-fig img { width: 100%; height: 100%; object-fit: cover; object-position: center 58%; }
+.spread-fig .torn { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; }
+.spread-copy { padding: 20px 18px 0; }
+.spread-copy p { font-family: var(--read); font-size: 16px; line-height: 1.78; color: #2C2625; }
+.dropcap2::first-letter { float: left; font-family: var(--display); font-weight: 800; font-size: 64px; line-height: .78; padding: 7px 9px 0 0; color: var(--ox); }
+.pull { font-family: var(--display); font-style: italic; font-weight: 700; font-size: 28px; line-height: 1.12; letter-spacing: -.015em; color: var(--ox); margin: 20px 0 12px; padding-left: 14px; border-left: 3px solid var(--gold); text-wrap: balance; }
+.sig { font-family: var(--read); font-style: italic; font-size: 14px; color: #6F6050; }
+
+/* library card */
+.lcard { position: relative; background-color: #FBF6E9; background-image: var(--grain); border: 1px solid #D9CDB3; border-radius: 4px; padding: 16px 16px 20px; color: #241F24; box-shadow: 0 14px 26px rgba(30,20,10,.16), inset 0 0 0 4px #FBF6E9, inset 0 0 0 5px rgba(110,31,44,.28); }
+.lcard-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-family: var(--read); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--ox); font-weight: 700; white-space: nowrap; }
+.lcard-top span:last-child { flex: none; }
+.lcard-rule { height: 1px; background: repeating-linear-gradient(90deg, var(--ox) 0 6px, transparent 6px 10px); margin: 9px 0 12px; opacity: .55; }
+.lcard-list { list-style: none; margin-top: 2px; display: grid; gap: 12px; font-size: 15.5px; line-height: 1.5; color: #2E2830; }
+.lcard-list li { display: grid; grid-template-columns: 24px 1fr; gap: 9px; align-items: start; }
+.lcard-list .ln { width: 22px; height: 22px; border-radius: 50%; background: var(--ox); color: #F7E7C9; font: 600 12px/22px var(--ui); text-align: center; margin-top: 2px; }
+.lcard-stamp { position: absolute; right: 16px; bottom: -12px; transform: rotate(-5deg); font: 700 11.5px/1 var(--ui); letter-spacing: .13em; text-transform: uppercase; color: var(--ox); border: 2px solid var(--ox); border-radius: 4px; padding: 6px 9px; background: #FBF6E9; opacity: .86; }
+.lcard-wrap { padding-bottom: 12px; }
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; margin-top: 2px; }
+.cat-grid span { display: block; font: 600 10.5px/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: #7d6c5b; }
+.cat-grid b { display: block; font-family: 'Courier New', monospace; font-size: 14px; color: #241F24; font-weight: 700; margin-top: 4px; }
+
+/* reading rooms band */
+.rooms-fig { position: relative; height: 214px; overflow: hidden; }
+.rooms-fig img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
+.rooms-fig .torn { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; }
+.band { position: relative; background-color: var(--green); background-image: var(--grain); color: var(--paper); padding: 4px 0 28px; margin-top: -1px; }
+.band > .torn { display: block; }
+.band-in { padding: 12px 18px 0; }
+.band .k { color: var(--gold); }
+.band-rule { height: 1px; background: rgba(247,241,227,.2); margin: 28px 18px 0; }
+.band h2 { font-family: var(--display); font-weight: 800; font-size: 31px; line-height: 1.04; letter-spacing: -.02em; margin: 6px 0 10px; text-wrap: balance; }
+.band p { font-size: 16px; line-height: 1.6; color: #E2D8C7; }
+.band .stamp { margin-top: 18px; color: var(--paper); }
+.band .bm { margin-top: 18px; }
+.band .poster-mini { flex: none; width: 92px; aspect-ratio: 4 / 5; background: linear-gradient(160deg, #8A2A36, #4B121C); color: #F3DCB4; padding: 10px 8px; display: flex; flex-direction: column; justify-content: space-between; border-radius: 2px; box-shadow: 0 10px 16px rgba(0,0,0,.35); transform: rotate(-2deg); }
+.band .poster-mini b { font-family: var(--display); font-size: 14px; line-height: 1.05; font-weight: 700; }
+.band .poster-mini span { font-size: 7px; letter-spacing: .2em; text-transform: uppercase; opacity: .82; }
+
+/* footer */
+.foot { padding: 28px 0 26px; border-top: 1px solid #DED2BC; }
+.foot p { font-family: var(--read); font-size: 14px; line-height: 1.6; margin-top: 8px; max-width: 290px; color: #4A4239; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 14px; font-size: 14px; font-weight: 500; color: var(--ox); }
+.foot-fine { margin-top: 14px; font-size: 12px; color: #85786A; }
+
+/* ───────── BOOK PAGE ───────── */
+.bp2-top { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 4px; }
+.bp2-top .crumb { font-family: var(--read); font-style: italic; font-size: 14.5px; color: var(--ox); }
+.bp2-stage { position: relative; height: 316px; margin: 4px 0 6px; }
+.cloth { position: absolute; left: 0; right: 0; top: 34px; height: 224px; background-color: var(--green); background-image: var(--grain); display: flex; flex-direction: column; justify-content: space-between; }
+.cloth .torn { width: 100%; height: 20px; }
+.bp-card { position: absolute; left: 14px; top: 82px; width: 156px; height: 100px; background-color: #FBF6E9; background-image: var(--grain); color: #2a242a; border-radius: 3px; transform: rotate(-6.5deg); padding: 10px; box-shadow: 0 12px 22px rgba(20,16,10,.38); font-family: 'Courier New', monospace; font-size: 10px; z-index: 1; }
+.bp-card span { display: block; color: var(--ox); font-weight: 700; border-bottom: 1px solid rgba(110,31,44,.4); padding-bottom: 4px; margin-bottom: 6px; font-size: 9px; letter-spacing: .1em; }
+.bp-card b { display: block; font-size: 12px; }
+.bp-card i { display: block; font-style: normal; color: #6d5f52; margin-top: 3px; }
+.bp2-stage .cover { --w: 168px; --fs: 26px; position: absolute; left: 50%; top: 46px; transform: translateX(-42%) rotate(-1.5deg); z-index: 2; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), inset 18px 0 20px -12px rgba(0,0,0,.62), 0 28px 36px rgba(20,14,10,.5); }
+.bp2-stage .seal { position: absolute; right: 24px; bottom: 12px; z-index: 3; width: 78px; height: 78px; font-size: 13.5px; transform: rotate(8deg); }
+.bp2-title { font-family: var(--display); font-weight: 800; font-size: 43px; line-height: .97; letter-spacing: -.026em; padding: 0 18px; text-wrap: balance; }
+.bp2-sub { font-family: var(--read); font-style: italic; font-size: 16px; color: var(--ox); padding: 0 18px; margin-top: 10px; }
+.bp2-by { padding: 0 18px; margin-top: 8px; font-size: 15px; color: #5C5145; }
+.bp2-desc { padding: 0 18px; margin-top: 12px; font-family: var(--read); font-size: 16px; line-height: 1.72; color: #2C2625; }
+.bp2-price { display: flex; align-items: baseline; gap: 10px; padding: 0 18px; margin-top: 16px; }
+.bp2-price b { font-family: var(--display); font-weight: 800; font-size: 33px; line-height: 1; }
+.bp2-price span { font-size: 14px; color: #6b5d4f; }
+.bp2-cta { padding: 0 18px; margin-top: 12px; display: grid; gap: 10px; }
+.bp2-cta .stamp { color: var(--ox); }
+
+.sample { position: relative; margin-top: 26px; padding: 26px 0 24px; background-color: var(--paper2); background-image: var(--grain); border-top: 1px solid #DCCFB6; border-bottom: 1px solid #DCCFB6; }
+.sample-h { font-family: var(--display); font-weight: 800; font-size: 28px; line-height: 1.06; letter-spacing: -.02em; margin: 4px 0 12px; }
+.booktext { font-family: var(--read); font-size: 16.5px; line-height: 1.8; color: #2A2422; margin-bottom: 12px; }
+.dropcap { float: left; font-family: var(--display); font-weight: 800; font-size: 64px; line-height: .76; padding: 7px 10px 0 0; color: var(--ox); }
+.readmore { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-weight: 600; font-size: 15px; color: var(--ox); border-bottom: 1px solid rgba(110,31,44,.4); padding-bottom: 2px; }
+.sample .k { padding-left: 30px; }
+.ribbon { position: absolute; left: 8px; top: -5px; width: 24px; height: 52px; background: linear-gradient(180deg, #EDB84F, var(--gold) 55%, #B57F1C); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%); box-shadow: 0 5px 8px rgba(40, 24, 8, .25); z-index: 3; }
+
+.note { display: flex; gap: 12px; align-items: flex-start; margin-top: 16px; }
+.note-av { width: 40px; height: 40px; border-radius: 50%; flex: none; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 700; font-size: 15px; color: #F3D9A4; background: radial-gradient(circle at 35% 30%, #A63A40, #6E1F2C 60%, #4B121C); box-shadow: inset 0 1px 2px rgba(255,220,170,.3), 0 3px 6px rgba(20,8,10,.25); }
+.note b { font-size: 15.5px; }
+.note small { display: block; font-size: 12.5px; color: #7b6c5c; margin-top: 1px; }
+.stars { display: inline-flex; gap: 2px; color: #B8862B; margin: 4px 0 4px; }
+.stars .ic { width: 13px; height: 13px; fill: currentColor; stroke: none; }
+.note p { font-size: 16px; line-height: 1.6; color: #332C2C; }
+.sec-div { height: 1px; background: linear-gradient(90deg, transparent, #D5C6AC 12%, #D5C6AC 88%, transparent); margin: 24px 18px; }
+
+.buybar { position: sticky; bottom: 0; z-index: 45; background-color: var(--paper); background-image: var(--grain); border-top: 2px solid #D8CBB2; box-shadow: 0 -12px 26px rgba(30,24,14,.18); }
+.buybar-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
+.buybar-in b { display: block; font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 1; }
+.buybar-in span { display: block; font-size: 11.5px; color: #7b6c5c; margin-top: 3px; }
+.buybar .nav { position: static; }
+
+/* ───────── DASHBOARD ───────── */
+.dash-head { padding: 2px 18px 0; }
+.dash-date { font: 500 13.5px/1.2 var(--ui); letter-spacing: .04em; color: var(--ox); }
+.dash-head h1 { font-family: var(--display); font-weight: 800; font-size: 37px; line-height: 1; letter-spacing: -.026em; margin-top: 8px; }
+.dash-head h1 em { color: var(--ox); font-style: italic; font-weight: 700; }
+.dash-fig { position: relative; height: 196px; overflow: hidden; margin-top: 16px; }
+.dash-fig img { width: 100%; height: 100%; object-fit: cover; object-position: center 46%; }
+.dash-fig .torn { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; }
+.desk-card { position: relative; z-index: 5; margin: -52px 18px 0 auto; width: 198px; background-color: #FBF6E9; background-image: var(--grain); border: 1px solid #D6C8AD; border-radius: 3px; padding: 10px 13px 12px; transform: rotate(1.6deg); box-shadow: 0 16px 26px rgba(30,20,10,.24); font-family: 'Courier New', monospace; color: #241F24; }
+.desk-card .oc-line { font-size: 12.5px; }
+.cta-row { display: grid; grid-template-columns: 1.05fr .95fr; gap: 10px; align-items: center; margin-top: 24px; }
+.cta-row .stamp { height: 56px; font-size: 15px; padding: 0 8px; color: var(--ox); }
+.sec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 28px 0 6px; }
+.sec-head h2 { font-family: var(--display); font-weight: 800; font-size: 27px; letter-spacing: -.022em; }
+.sec-head a, .sec-head span { font-size: 13px; color: #7b6c5c; }
+.desk-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #E1D6C2; }
+.desk-row .cover { --w: 46px; --fs: 7px; }
+.desk-row .cover .cv-a { display: none; }
+.desk-row b { display: block; font-family: var(--display); font-weight: 700; font-size: 19px; line-height: 1.12; }
+.desk-row span { display: block; font-size: 13px; color: #7b6c5c; margin-top: 3px; }
+.desk-row--new { border: 1.5px dashed #C6B79D; border-radius: 4px; padding: 15px 12px; margin-top: 14px; color: #5e5142; font-weight: 600; font-size: 15px; }
+.note-row { display: flex; gap: 10px; align-items: flex-start; padding: 11px 0; border-bottom: 1px solid #E8DDC9; }
+.note-row:last-child { border-bottom: 0; }
+.waxdot { width: 9px; height: 9px; border-radius: 50%; background: var(--ox); flex: none; margin-top: 6px; box-shadow: 0 0 0 3px rgba(110,31,44,.14); }
+.note-row b { font-size: 15.5px; }
+.note-row p { font-size: 14px; line-height: 1.5; color: #6b5d4f; }
+.wallet-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 22px; padding: 14px 14px; border: 1px solid #D9CDB3; border-radius: 4px; background-color: #FBF6E9; background-image: var(--grain); }
+.wallet-card b { display: block; font-family: var(--display); font-size: 19px; font-weight: 700; line-height: 1.15; }
+.wallet-card span { display: block; font-size: 13px; line-height: 1.45; color: #6b5d4f; margin-top: 3px; max-width: 190px; }
+.wallet-card .stamp { flex: none; }
+</style>
+</head>
+<body>
+
+<svg class="sprite" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.2L6 21z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.7 6.3.8-4.6 4.3 1.2 6.2L12 17l-5.6 3 1.2-6.2L3 9.5l6.3-.8z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7"/><rect x="13" y="4" width="7" height="7"/><rect x="4" y="13" width="7" height="7"/><rect x="13" y="13" width="7" height="7"/></symbol>
+  <symbol id="i-orn" viewBox="0 0 44 24"><path d="M2 5c6-2 12-1 20 3 8-4 14-5 20-3v15c-6-2-12-1-20 3-8-4-14-5-20-3Z"/><path d="M22 8v15"/><path d="M8 9c4-1 8 0 11 2M8 13c4-1 8 0 11 2M25 11c3-2 7-3 11-2M25 15c3-2 7-3 11-2" opacity=".6"/></symbol>
+</svg>
+
+<header class="deck-head">
+  <div class="deck-kicker">Direction B</div>
+  <h1>The Reading <em>Room</em></h1>
+  <p>Daylight on paper. A cream page with big Playfair headlines in oxblood, photographs torn into the layout, library cards you could hold, clothing-coloured spine tabs on a wooden shelf, and the same gold bookmark button and stamped outlines.</p>
+  <div class="deck-swatches">
+    <span><i style="background:#171A2B"></i>Ink #171A2B</span>
+    <span><i style="background:#1F3D36"></i>Library green #1F3D36</span>
+    <span><i style="background:#6E1F2C"></i>Oxblood #6E1F2C</span>
+    <span><i style="background:#E0A83A"></i>Lamp gold #E0A83A</span>
+    <span><i style="background:#F7F1E3"></i>Paper #F7F1E3</span>
+  </div>
+</header>
+
+<div class="deck">
+
+<!-- ══════════════ HOME ══════════════ -->
+<div class="phone">
+  <div class="plabel">Home</div>
+  <div class="screen paper" id="home">
+
+    <header class="top top--paper">
+      <a class="brand"><span class="seal">B</span> BookVerse</a>
+      <div class="row" style="gap:8px">
+        <a class="iconb" aria-label="Search books"><svg class="ic"><use href="#i-search"/></svg></a>
+        <a class="stamp stamp--sm" style="color:var(--ox)">Sign in</a>
+      </div>
+    </header>
+
+    <section class="open">
+      <figure class="open-fig">
+        <img src="img/b-stall.jpg" alt="A secondhand bookstall in Nigeria in warm afternoon light">
+        <div class="seal">Open to every reader</div>
+        <div class="torn"></div>
+      </figure>
+      <div class="open-card" aria-hidden="true">
+        <span class="oc-top">BOOKVERSE LIBRARY CARD</span>
+        <span class="oc-line"><i>TITLE</i><b>Your next book</b></span>
+        <span class="oc-line"><i>SHELF</i><b>Anywhere</b></span>
+        <span class="oc-line"><i>DATE</i><b>Tonight</b></span>
+      </div>
+      <div class="open-copy">
+        <h1>Good books, <em>warm lamplight,</em> no rush.</h1>
+        <p class="lead">A library that stays open for you. Read a free chapter before you choose. Then read the whole book right here.</p>
+        <div class="cta-col">
+          <a class="bm">Find my next book <svg class="ic"><use href="#i-arrow"/></svg></a>
+          <a class="stamp">Publish my book</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec paper" style="padding-top:34px">
+      <div class="wrap">
+        <h2 class="h2">Pull a book from the shelf.</h2>
+        <p class="lead">Pick a spine. Every paid book opens with a free chapter.</p>
+
+        <div class="stabs" aria-label="Browse by genre">
+          <a class="stab on" style="--c:#1F3D36">Literary</a>
+          <a class="stab" style="--c:#6E1F2C">Thriller</a>
+          <a class="stab" style="--c:#171A2B">Romance</a>
+          <a class="stab" style="--c:#7A4A22">Poetry</a>
+          <a class="stab" style="--c:#1F3D36">History</a>
+          <a class="stab" style="--c:#4A2E4F">Faith</a>
+          <a class="stab" style="--c:#6E1F2C">Children</a>
+        </div>
+        <div class="stab-shelf wood"></div>
+
+        <div class="shelf-row" style="padding-top:16px">
+          <a class="bk">
+            <div class="cover" style="--c:#6E1F2C;--ct:#F7F1E3;--w:100px;--fs:14.5px"><svg class="cv-orn" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.3"><use href="#i-orn"/></svg><span class="cv-t">The Salt Road</span><span class="cv-a">Amaka Obi</span></div>
+            <span class="bk-board wood"></span>
+            <div class="bk-m"><b>The Salt Road</b><span>Amaka Obi</span><em>₦4,500</em></div>
+          </a>
+          <a class="bk">
+            <div class="cover" style="--c:#1F3D36;--ct:#F7F1E3;--w:100px;--fs:14px"><svg class="cv-orn" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.3"><use href="#i-orn"/></svg><span class="cv-t">Small Gods of the Market</span><span class="cv-a">Ifeoma Eze</span></div>
+            <span class="bk-board wood"></span>
+            <div class="bk-m"><b>Small Gods of the Market</b><span>Ifeoma Eze</span><em>₦2,500</em></div>
+          </a>
+          <a class="bk">
+            <div class="cover" style="--c:#171A2B;--ct:#F7F1E3;--w:100px;--fs:14px"><svg class="cv-orn" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.3"><use href="#i-orn"/></svg><span class="cv-t">The Harbour Agent</span><span class="cv-a">Tunde Bakare</span></div>
+            <span class="bk-board wood"></span>
+            <div class="bk-m"><b>The Harbour Agent</b><span>Tunde Bakare</span><em>₦3,500</em></div>
+          </a>
+          <a class="bk">
+            <div class="cover" style="--c:#B9822A;--ct:#171A2B;--w:100px;--fs:14px"><svg class="cv-orn" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.3"><use href="#i-orn"/></svg><span class="cv-t">Dry Season Boys</span><span class="cv-a">Tunde Bakare</span></div>
+            <span class="bk-board wood"></span>
+            <div class="bk-m"><b>Dry Season Boys</b><span>Tunde Bakare</span><em>₦3,000</em></div>
+          </a>
+        </div>
+        <a class="more">See all books <svg class="ic" style="width:16px;height:16px"><use href="#i-arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section class="paper">
+      <figure class="spread-fig">
+        <img src="img/b-hands.jpg" alt="An older reader turning a page in a worn clothbound book">
+        <div class="torn"></div>
+      </figure>
+      <div class="spread-copy">
+        <p class="k">From the reading room desk</p>
+        <h2 class="h2" style="margin-top:6px">A book should earn your evening.</h2>
+        <p class="dropcap2" style="margin-top:12px">So we let you hear the voice first. Every paid book opens with a free chapter, and you can read it without paying a kobo. When a book feels right, pay once. Read the whole thing here, or download it to keep.</p>
+        <p class="pull">“Read the first pages before you pay a kobo.”</p>
+        <p class="sig">The BookVerse desk</p>
+      </div>
+    </section>
+
+    <section class="sec paper" style="padding-top:26px">
+      <div class="wrap lcard-wrap">
+        <div class="lcard">
+          <div class="lcard-top"><span>BookVerse lending card</span><span>Open to all</span></div>
+          <div class="lcard-rule"></div>
+          <ol class="lcard-list">
+            <li><span class="ln">1</span><p><b>Read the first chapter free.</b> No card, no sign-up.</p></li>
+            <li><span class="ln">2</span><p><b>Pay for a book once.</b> Read it here, or download it.</p></li>
+            <li><span class="ln">3</span><p><b>Free books cost nothing.</b> Read and download as you like.</p></li>
+          </ol>
+          <div class="lcard-stamp">No late fees</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="paper">
+      <figure class="rooms-fig">
+        <img src="img/b-room.jpg" alt="A reader in a green armchair beside tall bookshelves in morning light">
+        <div class="torn"></div>
+      </figure>
+      <div class="band">
+        <div class="torn green"></div>
+        <div class="band-in">
+          <p class="k">Reading rooms</p>
+          <h2>The Reading Room meets every month.</h2>
+          <p>One book, honest talk and warm company. Join online from anywhere, or find a room near you.</p>
+          <a class="stamp">See the reading rooms</a>
+        </div>
+        <div class="band-rule"></div>
+        <div class="band-in" style="padding-top:24px">
+          <p class="k">For writers</p>
+          <h2>You wrote it. Let us put it on the shelf.</h2>
+          <p>Publish in a calm editor. Set your price. We keep the rules plain: pay once, read here, download after.</p>
+          <a class="bm">Publish my book</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot paper">
+      <div class="wrap">
+        <a class="brand"><span class="seal">B</span> BookVerse</a>
+        <p>Stories from Nigeria and everywhere. Read here, publish here.</p>
+        <div class="foot-links"><a>Discover</a><a>Reading rooms</a><a>Studio</a><a>Publish</a><a>Terms</a><a>Privacy</a></div>
+        <p class="foot-fine">© 2026 BookVerse</p>
+      </div>
+    </footer>
+
+    <nav class="nav" aria-label="Main">
+      <a class="on"><svg class="ic"><use href="#i-home"/></svg>Home</a>
+      <a><svg class="ic"><use href="#i-compass"/></svg>Discover</a>
+      <a><svg class="ic"><use href="#i-bookmark"/></svg>Library</a>
+      <a><svg class="ic"><use href="#i-chat"/></svg>Mimo</a>
+      <a><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+    </nav>
+  </div>
+</div>
+
+<!-- ══════════════ BOOK PAGE ══════════════ -->
+<div class="phone">
+  <div class="plabel">Book page</div>
+  <div class="screen paper" id="book">
+
+    <header class="bp2-top">
+      <a class="iconb" aria-label="Back"><svg class="ic"><use href="#i-back"/></svg></a>
+      <span class="crumb">Literary fiction</span>
+      <a class="iconb" aria-label="Save to my shelf"><svg class="ic"><use href="#i-bookmark"/></svg></a>
+    </header>
+
+    <div class="bp2-stage">
+      <div class="cloth">
+        <div class="torn flip"></div>
+        <div class="torn"></div>
+      </div>
+      <div class="bp-card" aria-hidden="true">
+        <span>BOOKVERSE LENDING CARD</span>
+        <b>The Salt Road</b>
+        <i>Amaka Obi</i>
+        <i>Shelf: Literary</i>
+      </div>
+      <div class="cover" style="--c:#6E1F2C;--ct:#F7F1E3"><svg class="cv-orn" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.3"><use href="#i-orn"/></svg><span class="cv-t">The Salt Road</span><span class="cv-a">Amaka Obi</span></div>
+      <div class="seal">Free sample</div>
+    </div>
+
+    <h1 class="bp2-title">The Salt Road</h1>
+    <p class="bp2-sub">A novel of inheritance and return</p>
+    <p class="bp2-by">by Amaka Obi</p>
+    <p class="bp2-desc">Ifeoma comes home to bury her mother and finds a house full of strangers, a ledger of debts and a half-sister who has waited nineteen years for an answer.</p>
+
+    <div class="bp2-price"><b>₦4,500</b><span>Pay once. Read it here.</span></div>
+    <div class="bp2-cta">
+      <a class="bm">Read the first chapter <svg class="ic"><use href="#i-book"/></svg></a>
+      <a class="stamp">Buy for ₦4,500</a>
+      <a class="stamp stamp--sm">Save to my shelf</a>
+    </div>
+
+    <section class="sec paper" style="padding-bottom:6px">
+      <div class="wrap lcard-wrap">
+        <div class="lcard">
+          <div class="lcard-top"><span>How reading works</span><span>Plain rules</span></div>
+          <div class="lcard-rule"></div>
+          <ol class="lcard-list">
+            <li><span class="ln">1</span><p>The first chapter is free, right here.</p></li>
+            <li><span class="ln">2</span><p>After you pay, read the whole book in BookVerse. You can download it too.</p></li>
+            <li><span class="ln">3</span><p>A failed payment gives no access and costs you nothing.</p></li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="sample">
+      <div class="ribbon" aria-hidden="true"></div>
+      <div class="wrap">
+        <p class="k">Chapter one</p>
+        <h2 class="sample-h">The house on the hill</h2>
+        <p class="booktext"><span class="dropcap">T</span>he house had been painted the colour of weak tea. Ifeoma noticed this before she noticed the crowd, before the canopy, before the woman in the blue scarf who was crying with the ease of someone paid to cry. The house had been cream when she left it.</p>
+        <p class="booktext">“You came,” said a voice behind her.</p>
+        <a class="readmore">Keep reading in the reader <svg class="ic" style="width:15px;height:15px"><use href="#i-arrow"/></svg></a>
+      </div>
+    </section>
+
+    <section class="sec paper" style="padding-top:26px">
+      <div class="wrap lcard-wrap">
+        <div class="lcard">
+          <div class="lcard-top"><span>Catalogue card</span><span>No. 001</span></div>
+          <div class="lcard-rule"></div>
+          <div class="cat-grid">
+            <div><span>Author</span><b>Amaka Obi</b></div>
+            <div><span>Shelf</span><b>Literary fiction</b></div>
+            <div><span>Pages</span><b>348</b></div>
+            <div><span>Edition</span><b>BookVerse</b></div>
+            <div><span>Sample</span><b>Free</b></div>
+            <div><span>Full book</span><b>₦4,500</b></div>
+          </div>
+          <div class="lcard-stamp">Sample free</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec paper" style="padding-top:26px;padding-bottom:0">
+      <div class="wrap">
+        <h2 class="h2" style="font-size:28px">Reader notes</h2>
+        <div class="note">
+          <span class="note-av">AN</span>
+          <div>
+            <b>Ada Nwosu</b><small>Reader · The Reading Room</small>
+            <div class="stars"><svg class="ic"><use href="#i-star"/></svg><svg class="ic"><use href="#i-star"/></svg><svg class="ic"><use href="#i-star"/></svg><svg class="ic"><use href="#i-star"/></svg><svg class="ic"><use href="#i-star"/></svg></div>
+            <p>I read this in two sittings and then called my mother. The ledger chapters are extraordinary, quiet and specific.</p>
+          </div>
+        </div>
+        <div class="note">
+          <span class="note-av">BA</span>
+          <div>
+            <b>Bisi Adeleke</b><small>Editor</small>
+            <div class="stars"><svg class="ic"><use href="#i-star"/></svg><svg class="ic"><use href="#i-star"/></svg><svg class="ic"><use href="#i-star"/></svg><svg class="ic"><use href="#i-star"/></svg><svg class="ic"><use href="#i-star"/></svg></div>
+            <p>A structurally brave novel. Ifeoma is one of the most convincing characters I have read this year.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec paper" style="padding-bottom:34px">
+      <div class="wrap">
+        <h2 class="h2" style="font-size:28px">More in Literary fiction</h2>
+        <div class="shelf-row">
+          <a class="bk">
+            <div class="cover" style="--c:#1F3D36;--ct:#F7F1E3;--w:96px;--fs:13.5px"><svg class="cv-orn" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.3"><use href="#i-orn"/></svg><span class="cv-t">Small Gods of the Market</span><span class="cv-a">Ifeoma Eze</span></div>
+            <span class="bk-board wood"></span>
+            <div class="bk-m"><b>Small Gods of the Market</b><span>Ifeoma Eze</span></div>
+          </a>
+          <a class="bk">
+            <div class="cover" style="--c:#7A4A22;--ct:#F7F1E3;--w:96px;--fs:13.5px"><svg class="cv-orn" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.3"><use href="#i-orn"/></svg><span class="cv-t">Cocoa Season</span><span class="cv-a">Ifeoma Eze</span></div>
+            <span class="bk-board wood"></span>
+            <div class="bk-m"><b>Cocoa Season</b><span>Ifeoma Eze</span></div>
+          </a>
+          <a class="bk">
+            <div class="cover" style="--c:#171A2B;--ct:#F7F1E3;--w:96px;--fs:13.5px"><svg class="cv-orn" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.3"><use href="#i-orn"/></svg><span class="cv-t">The Harbour Agent</span><span class="cv-a">Tunde Bakare</span></div>
+            <span class="bk-board wood"></span>
+            <div class="bk-m"><b>The Harbour Agent</b><span>Tunde Bakare</span></div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <div class="buybar">
+      <div class="buybar-in">
+        <div><b>₦4,500</b><span>Pay once. Read it here.</span></div>
+        <a class="bm bm--sm">Read the first chapter</a>
+      </div>
+      <nav class="nav" aria-label="Main">
+        <a><svg class="ic"><use href="#i-home"/></svg>Home</a>
+        <a class="on"><svg class="ic"><use href="#i-compass"/></svg>Discover</a>
+        <a><svg class="ic"><use href="#i-bookmark"/></svg>Library</a>
+        <a><svg class="ic"><use href="#i-chat"/></svg>Mimo</a>
+        <a><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+      </nav>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ DASHBOARD ══════════════ -->
+<div class="phone">
+  <div class="plabel">Dashboard</div>
+  <div class="screen paper" id="dashboard">
+
+    <header class="top top--paper">
+      <a class="brand"><span class="seal">B</span> BookVerse</a>
+      <div class="row" style="gap:8px">
+        <a class="iconb" aria-label="Notifications"><svg class="ic"><use href="#i-bell"/></svg></a>
+        <span class="seal" style="width:38px;height:38px;font-size:14px">AO</span>
+      </div>
+    </header>
+
+    <div class="dash-head" style="padding-top:16px">
+      <p class="dash-date">Wednesday, 30 December</p>
+      <h1>Good evening, <em>Amaka.</em></h1>
+    </div>
+
+    <figure class="dash-fig">
+      <img src="img/b-desk.jpg" alt="A writer at her desk by a tall window in the morning">
+      <div class="torn"></div>
+    </figure>
+    <div class="desk-card" aria-hidden="true">
+      <span class="oc-top">YOUR DESK TODAY</span>
+      <span class="oc-line"><i>BOOKS</i><b>Two on the go</b></span>
+      <span class="oc-line"><i>LIVE</i><b>One published</b></span>
+      <span class="oc-line"><i>NOTES</i><b>Two new</b></span>
+    </div>
+
+    <section class="sec" style="padding-top:0">
+      <div class="wrap">
+        <div class="cta-row">
+          <a class="bm">Keep writing</a>
+          <a class="stamp">Plan a launch</a>
+        </div>
+
+        <div class="sec-head"><h2>On your shelf</h2><span>2 books</span></div>
+        <a class="desk-row">
+          <div class="cover" style="--c:#6E1F2C;--ct:#F3E6D0;--w:46px;--fs:7px"><span class="cv-t">The Salt Road</span><span class="cv-a">Amaka Obi</span></div>
+          <div class="grow"><b>The Salt Road</b><span>Literary fiction · ₦4,500</span></div>
+          <span class="inkstamp">Live</span>
+        </a>
+        <a class="desk-row">
+          <div class="cover" style="--c:#B9822A;--ct:#1B1A20;--w:46px;--fs:7px"><span class="cv-t">Letters to a New Writer</span><span class="cv-a">Amaka Obi</span></div>
+          <div class="grow"><b>Letters to a New Writer</b><span>Non-fiction · Draft</span></div>
+          <span class="inkstamp inkstamp--muted">Draft</span>
+        </a>
+        <a class="desk-row desk-row--new"><svg class="ic" style="width:18px;height:18px"><use href="#i-plus"/></svg> Start a new book</a>
+
+        <div class="sec-head"><h2>Notes</h2><a>See all</a></div>
+        <div class="notes">
+          <div class="note-row">
+            <span class="waxdot"></span>
+            <div><b>You made a sale</b><p>The Salt Road sold for ₦4,500. Test funds were added to your wallet.</p></div>
+          </div>
+          <div class="note-row">
+            <span class="waxdot" style="background:#B58A4A;box-shadow:0 0 0 3px rgba(181,138,74,.16)"></span>
+            <div><b>A new reader review</b><p>Ada Nwosu rated The Salt Road 5 out of 5.</p></div>
+          </div>
+        </div>
+
+        <div class="wallet-card">
+          <div><b>Your wallet</b><span>Test funds only. Real payments are kept separate.</span></div>
+          <a class="stamp stamp--sm" style="color:var(--ox)">Open</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="band">
+      <div class="torn green"></div>
+      <div class="band-in" style="padding-top:18px">
+        <div class="row" style="align-items:center;gap:14px">
+          <div class="poster-mini"><span>BookVerse</span><b>The Salt Road</b><span>Out now</span></div>
+          <div class="grow">
+            <p class="k">The Studio</p>
+            <h2 style="font-size:24px;margin:4px 0 6px">Make a launch poster</h2>
+            <p style="font-size:14.5px;line-height:1.5">Fifteen templates, your cover, your words. Export as PNG, JPG or PDF.</p>
+          </div>
+        </div>
+        <a class="stamp stamp--sm">Open the Studio</a>
+      </div>
+    </section>
+
+    <nav class="nav" aria-label="Main">
+      <a class="on"><svg class="ic"><use href="#i-home"/></svg>Desk</a>
+      <a><svg class="ic"><use href="#i-book"/></svg>Books</a>
+      <a><svg class="ic"><use href="#i-grid"/></svg>Studio</a>
+      <a><svg class="ic"><use href="#i-bell"/></svg>Notes</a>
+      <a><svg class="ic"><use href="#i-user"/></svg>Profile</a>
+    </nav>
+  </div>
+</div>
+
+</div>
+
+<p class="deck-note">Screens are 360 px wide. Sample data comes from the app's own catalogue: The Salt Road by Amaka Obi, The Harbour Agent and Dry Season Boys by Tunde Bakare, Small Gods of the Market and Cocoa Season by Ifeoma Eze, and the reviews by Ada Nwosu and Bisi Adeleke. Pictures are first samples for this direction. Dashboard opening (not shown in a still): a closed book drops onto the desk, lands with a small puff of dust and falls open to “Amaka”. Under 3 seconds, once a day, tap to skip, and off when reduced motion is on.</p>
+
+<script>
+  var only = new URLSearchParams(location.search).get('only');
+  if (only) {
+    document.body.classList.add('single');
+    document.querySelectorAll('.screen').forEach(function (s) { if (s.id !== only) s.closest('.phone').style.display = 'none'; });
+  }
+</script>
+</body>
+</html>

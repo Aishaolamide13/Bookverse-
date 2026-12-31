@@ -3,6 +3,7 @@ import { guard, handleError, json, ApiError, cleanText, optionalText, oneOf } fr
 import { storeBlobFile, storeFile } from "@/lib/uploads";
 import { parsePriceInput } from "@/lib/money";
 import { GENRES } from "@/lib/constants";
+import { chapterList, publishProblems } from "@/lib/books";
 
 export const runtime = "nodejs";
 
@@ -90,6 +91,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       }
       set("samples", JSON.stringify(samples));
     }
+    if (form.has("chapters")) {
+      let chapters: { title: string; content: string }[] = [];
+      try {
+        chapters = chapterList(JSON.parse(String(form.get("chapters") || "[]")));
+      } catch {
+        throw new ApiError("Chapters are not valid.");
+      }
+      set("chapters", JSON.stringify(chapters));
+    }
+    if (form.has("allow_download")) {
+      set("allow_download", form.get("allow_download") === "true" || form.get("allow_download") === "on");
+    }
 
     const cover = form.get("cover");
     if (cover instanceof File && cover.size > 0) {
@@ -136,8 +149,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const action = oneOf(body.action, ["publish", "unpublish", "draft"] as const, "Action");
 
     if (action === "publish") {
-      if (!book.manuscript_file_id) throw new ApiError("Upload the manuscript before publishing.");
-      if (book.description.trim().length < 30) throw new ApiError("Add a fuller description before publishing.");
+      if (user.email_verified === false) {
+        throw new ApiError("Confirm your email address before publishing. Open the notice at the top of your dashboard to get the link.");
+      }
+      const rows = await query<{ title: string; description: string; cover_file_id: string | null; manuscript_file_id: string | null; samples: unknown }>(
+        "select title, description, cover_file_id, manuscript_file_id, samples from books where id = $1",
+        [id],
+      );
+      const problems = publishProblems(rows[0] ?? {});
+      if (problems.length) throw new ApiError(`Before you can publish: ${problems.join(" ")}`);
       await query("update books set status = 'published', published_at = coalesce(published_at, now()), updated_at = now() where id = $1", [id]);
     } else if (action === "unpublish") {
       await query("update books set status = 'unpublished', updated_at = now() where id = $1", [id]);
