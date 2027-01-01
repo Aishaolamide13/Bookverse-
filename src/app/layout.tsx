@@ -11,6 +11,7 @@ import {
   Source_Sans_3,
   Work_Sans,
 } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import { WelcomeIntro } from "@/components/WelcomeIntro";
 import { MimoMount } from "@/components/mimo/MimoMount";
 import { APPEARANCE_BOOT_SCRIPT } from "@/lib/themes";
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <WelcomeIntro />
           {children}
         </MimoMount>
+        <Analytics />
       </body>
     </html>
   );
